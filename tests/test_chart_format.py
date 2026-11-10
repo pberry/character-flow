@@ -101,3 +101,11 @@ def test_robots_never_hides_the_ai_files(client):
 
 def test_the_sitemap_lists_the_guide(client):
     assert b"<loc>https://characterflow.app/chart-format.md</loc>" in client.get("/sitemap.xml").data
+
+
+def test_the_ai_editing_page_gives_a_prompt_with_this_sites_guide(client, app):
+    app.config["BASE_URL"] = "https://flow.example.org"
+    text = client.get("/ai-editing").get_data(as_text=True)
+    assert "https://flow.example.org/chart-format.md" in text
+    assert 'href="/schema/chart-v2.json"' in text
+    assert 'href="/ai-editing"' in client.get("/faq").get_data(as_text=True)

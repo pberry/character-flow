@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Edit a chart with an AI chatbot.** A new page, `/ai-editing`, explains how to give an exported chart to ChatGPT,
+  Gemini, Claude or another chatbot, describe the changes, and import the result. It includes a prompt to copy and is
+  linked from the home page and the FAQ.
+- A format guide written for AI assistants (`/chart-format.md`), a JSON Schema for chart files
+  (`/schema/chart-v2.json`), and `/llms.txt` pointing at both.
+
+### Changed
+- Exported files now start with `$schema` and a short `help` note saying where the format is described. Older files
+  still import.
+- A file that won't import now lists every problem at once instead of only the first, names boxes, lanes and arrows by
+  their ids, and offers **Copy problems for your chatbot**.
+
 ## [1.8.0] - 2026-11-06
 
 ### Added

@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.8.0**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.9.0**.
 
 ## Problem
 
@@ -103,6 +103,18 @@ build a one-page, character-specific combat flowchart and print it to keep at th
   fields need no bump; a breaking change bumps `CHART_VERSION` and adds an upgrade from the old version, for files
   and for charts already stored. A frozen version 2 fixture test fails if that's skipped.
 
+### Editing with an AI chatbot
+- A player can export a chart, give the file to any AI chatbot or agent (ChatGPT, Gemini, Claude…), describe the
+  changes they want, and import the reply as a new chart ([#42](https://github.com/pberry/character-flow/issues/42)).
+- The format is documented for AI assistants at `/chart-format.md`, with a JSON Schema at `/schema/chart-v2.json`
+  and an `/llms.txt` pointing at both. `/ai-editing` explains the steps to players and gives a prompt to copy.
+- Every exported file says where its guide and schema are (`$schema` and `help`), so it explains itself even to a
+  chatbot that can't open links.
+- A file that won't import lists every problem at once (up to 25) and can be copied as a report for the chatbot,
+  so one round trip fixes it.
+- A file the schema accepts must import without losing anything. Tests keep the schema and guide in step with the
+  app.
+
 ### Hosting and backups
 - Fly.io, one machine that stops when idle, with SQLite on a volume. Deploys run from GitHub Actions when a
   release tag is pushed, after the tests pass and a volume snapshot is taken.
@@ -125,8 +137,8 @@ build a one-page, character-specific combat flowchart and print it to keep at th
 - Every public page (home, FAQ, other static pages) has a title, a search description under about 155
   characters, a canonical URL, and Open Graph tags with a 1200×630 preview image, so links unfurl well in Slack,
   Discord, and social sites. The home page also has schema.org `WebApplication` data.
-- `/sitemap.xml` lists the home page and every static page (including the FAQ) without a separate list to keep in
-  sync. `/robots.txt` links to it and disallows `/stats`.
+- `/sitemap.xml` lists the home page, every static page (including the FAQ), and the chart format guide, without a
+  separate list to keep in sync. `/robots.txt` links to it and disallows `/stats`.
 
 ### Stats page
 - A public page at `/stats`, linked from every footer, shows how the app is used: charts created (all time, last
@@ -213,6 +225,10 @@ build a one-page, character-specific combat flowchart and print it to keep at th
 | 2026-11-06 | Box tick circles go inside the box under the text, not outside on an edge | Arrows attach at all four side midpoints (top and bottom too, for vertical branch arrows) and badges hold the four corners, so no outside edge is free. Inside the outline nothing can overlap, and it matches the tracker items |
 | 2026-11-06 | Setting tick circles resizes the box; rows fit the shape and step around badges | A box keeps its room for text, and narrow shapes (diamond, star) get shorter rows instead of circles spilling over the outline |
 | 2026-11-06 | The count is typed into a number field, not set with +/− buttons | Arbitrary counts up to 20 are quicker to type, and the field's arrows still step by one |
+| 2026-11-09 | Exports describe themselves for AI assistants, and the guide is also published | Owner's call ([#42](https://github.com/pberry/character-flow/issues/42)). Many chatbots won't open a link unless the player pastes it, so the file itself carries a short note and the guide's URL. Agents and tools that can browse or validate get the full guide and schema |
+| 2026-11-09 | Hand-written JSON Schema, kept honest by tests, not generated | No build step and no generator dependency. Node tests compare its lists and limits with the app's constants, and pytest validates the fixture and examples against it. It is stricter than import where import would quietly change data (unknown shapes or badge types, counts over 20) |
+| 2026-11-09 | Fix files by listing every import problem and copying them for the chatbot, not with a validator service | Owner's call. It reuses the browser checks, keeping the 2026-10-31 decision of no server-side validation, and the player is already in the chat with the assistant that made the file |
+| 2026-11-09 | robots.txt unchanged; the sitemap lists `/chart-format.md` | Anything not disallowed is already crawlable, and robots.txt can't list allowed URLs. A test fails if the AI files are ever disallowed. `llms.txt` is found at its well-known path, and the schema is linked from every file |
 | 2026-10-31 | Imports are validated strictly in the browser, not on the server | `normalizeChart` is forgiving by design, but it crashes on some bad data and silently drops other content, which is wrong for a backup: a player must find out the file is damaged, not lose boxes unnoticed. The API has always accepted any object and can only be used to spoil a caller's own new chart, so a server copy of the rules would be a second thing to keep in step with no safety gained |
 
 ## Roadmap
@@ -238,6 +254,8 @@ arrow-key nudging for selected boxes ([#17](https://github.com/pberry/character-
 Shipped in v1.6.0: chart export and import for players' own backups.
 
 Shipped in v1.8.0, from player feedback: tick circles on boxes ([#41](https://github.com/pberry/character-flow/pull/41)).
+
+Shipped in v1.9.0: editing a chart with an AI chatbot ([#42](https://github.com/pberry/character-flow/issues/42)).
 
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature

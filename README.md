@@ -43,6 +43,28 @@ A file is checked before anything is created. If it's cut off, isn't a chart fil
 with no position, an arrow to a box that isn't there), the import stops and says what's wrong, rather than
 restoring part of a chart.
 
+### Editing a chart with an AI chatbot
+
+A player can give an exported file to ChatGPT, Gemini, Claude or another chatbot, describe the changes, and import
+the reply as a new chart. `/ai-editing` walks players through it with a prompt to copy. For the chatbot:
+
+| URL | What it is |
+| --- | --- |
+| `/chart-format.md` | The format guide for AI assistants: rules, every field, and how to add, change and delete things (`app/static/chart-format.md`) |
+| `/schema/chart-v2.json` | JSON Schema for a chart file (`app/static/schema/chart-v2.json`) |
+| `/llms.txt` | Points AI tools at the two above (`app/static/llms.txt`) |
+
+These are served with `Access-Control-Allow-Origin: *`, and `https://characterflow.app` in them is replaced with
+`CHARFLOW_BASE_URL`. Each export starts with `$schema` (the schema's URL) and `help` (a short note pointing at the
+guide), which import ignores, so a chatbot that can't open links still gets the basic rules.
+
+When a file won't import, the home page lists every problem (up to 25), naming items by position and id, and offers
+**Copy problems for your chatbot**: a report to paste back into the chat.
+
+The schema and guide repeat the app's lists of shapes, sides, badge types and limits. `tests/js/schema.test.mjs`
+fails when those drift apart, and `tests/test_chart_format.py` checks that the fixture and example charts match the
+schema. Update all three files when the format changes.
+
 Files carry the chart format's version in `data.version`. See `app/static/js/transfer.js` and the PRD before making
 a breaking change to the format: old files must keep importing, and `tests/js/fixtures/chart-v2.json` is there to
 prove it.
@@ -336,7 +358,7 @@ files under `/static/`, because the Content-Security-Policy blocks inline script
 `base.html` also fills in each page's canonical URL and link preview tags (Open Graph) from the `title` and
 `description` blocks, so keep descriptions under about 155 characters. New pages are listed in `/sitemap.xml`
 automatically, along with the home page. `/robots.txt` points crawlers at
-the sitemap and asks them not to crawl `/stats`. Both use `CHARFLOW_BASE_URL` for their absolute links.
+the sitemap and asks them not to crawl `/stats`. The sitemap also lists `/chart-format.md`. Both use `CHARFLOW_BASE_URL` for their absolute links.
 
 ## Stats page
 
@@ -434,7 +456,8 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/print.js` | Builds the one-page print layout |
 | `js/main.js` | Home page and hash routing between home, questionnaire, editor, and view page |
 | `js/recent.js` | Pure list of this browser's charts, kept in localStorage |
-| `js/transfer.js` | Export a chart to a JSON file, and read and check one for import |
+| `js/transfer.js` | Export a chart to a JSON file, and read and check one for import, listing every problem |
+| `chart-format.md`, `schema/chart-v2.json`, `llms.txt` | The chart file format for AI assistants, served at `/chart-format.md`, `/schema/chart-v2.json` and `/llms.txt` |
 | `js/links.js` | The edit and view links dialog |
 | `js/view.js` | Read-only view page (reuses the print layout) |
 | `js/palette.js` | Sidebar character summary and palette cards |

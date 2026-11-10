@@ -1,0 +1,55 @@
+{% extends "base.html" %}
+{% block title %}Edit a chart with an AI chatbot{% endblock %}
+{% block description %}How to give your exported Character Flow chart to ChatGPT, Gemini, Claude or another AI chatbot, describe the changes you want, and import the result.{% endblock %}
+{% block content %}
+<h1>Edit a chart with an AI chatbot</h1>
+
+<p>Would you rather describe a change than drag boxes around? You can hand your chart to an AI chatbot such as
+  ChatGPT, Gemini or Claude, tell it what to add, change or delete, and import what it gives back.</p>
+
+<section class="panel">
+  <h2>Steps</h2>
+  <ol>
+    <li><b>Export</b> the chart in the editor. You get a <code>.json</code> file.</li>
+    <li>Start a chat, <b>attach the file</b> (or paste its contents), and paste the prompt below with your changes
+      filled in.</li>
+    <li>Save the chatbot's reply as a <code>.json</code> file. Most chatbots show it in a code block with a copy button.
+      Paste it into a plain text editor and save it with a name ending in <code>.json</code>.</li>
+    <li>On the <a href="/">home page</a>, choose <b>Import a chart</b> and pick the new file. Importing always makes a
+      <b>new chart</b>, so your original is never touched.</li>
+  </ol>
+</section>
+
+<section class="panel">
+  <h2>A prompt to copy</h2>
+  <pre class="prompt">This is a Character Flow chart file. Before changing it, read the format guide at
+{{ config.BASE_URL }}/chart-format.md
+
+Make these changes:
+- (for example) Add a "Second Wind" box in the Bonus Actions lane, after "Rage?"
+- (for example) Delete the "Javelin" box
+- (for example) Give the "Action Surge" box a recharge badge saying "SR"
+
+Change nothing else, and reply with the complete file as JSON.</pre>
+  <p>Each exported file also says where the guide is, so a chatbot that can't open links still gets the basic
+    rules.</p>
+</section>
+
+<section class="panel">
+  <h2>If the import fails</h2>
+  <p>Character Flow checks the whole file before creating anything. If something is wrong, it lists every problem
+    and offers <b>Copy problems for your chatbot</b>. Paste that into the same chat, and the chatbot can fix the file
+    in one go.</p>
+  <p>Chatbots sometimes leave parts out of long files, or write "rest unchanged" instead of the rest. If boxes go
+    missing, ask for the complete file again.</p>
+</section>
+
+<section class="panel">
+  <h2>For AI agents and developers</h2>
+  <ul>
+    <li><a href="/chart-format.md">Chart file format guide</a> (Markdown)</li>
+    <li><a href="/schema/chart-v2.json">JSON Schema</a> for validating a chart file</li>
+    <li><a href="/llms.txt">llms.txt</a></li>
+  </ul>
+</section>
+{% endblock %}
