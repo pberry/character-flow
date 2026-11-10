@@ -244,6 +244,8 @@ input:focus, textarea:focus { outline: 2px solid var(--select); outline-offset: 
 .home .lead { max-width: 640px; }
 .home .start .error:empty { display: none; }
 .home .start .example { margin: 10px 0 0; color: var(--muted); font-size: 14px; }
+.home .start .problems { margin: 6px 0 0; padding-left: 1.4em; font-size: 14px; color: var(--danger); }
+.home .start .problem-report { width: 100%; margin-top: 8px; font: 12px/1.4 ui-monospace, monospace; }
 .home h2 { margin-top: 0; }
 .how { margin: 32px 0; }
 .steps { padding-left: 1.4em; display: grid; gap: 10px; }

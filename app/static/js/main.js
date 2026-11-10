@@ -9,7 +9,7 @@ import { renderIntro } from "./intro.js";
 import { showLinksDialog } from "./links.js";
 import { newChart, normalizeChart } from "./model.js";
 import { forgetChart, loadRecent, rememberChart } from "./recent.js";
-import { readChartFile } from "./transfer.js";
+import { ChartFileError, problemReport, readChartFile } from "./transfer.js";
 import { showView } from "./view.js";
 
 const app = document.getElementById("app");
@@ -55,12 +55,42 @@ function showHome() {
   const list = h("ul", { class: "chart-list" });
   const recentPanel = h("section", { class: "panel recent", hidden: true }, h("h2", {}, "Your charts on this browser"), list);
 
+  // A file that won't import lists its problems, ready to hand back to whatever edited it.
+  const problemList = h("ul", { class: "problems", hidden: true });
+  const reportBox = h("textarea", { class: "problem-report", readonly: true, hidden: true, rows: 6, "aria-label": "Problems to copy" });
+  const copyProblems = h("button", { class: "btn", type: "button" }, "Copy problems for your chatbot");
+  const fileHelp = h("div", { class: "file-problems", hidden: true }, problemList,
+    h("p", { class: "example" }, copyProblems, " If an AI assistant edited this file, paste them back to it to fix."), reportBox);
+  copyProblems.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(reportBox.value);
+      copyProblems.textContent = "Copied";
+    } catch {
+      // Without clipboard access (e.g. plain http on a LAN) the text is shown to copy by hand.
+      reportBox.hidden = false;
+      reportBox.select();
+      copyProblems.textContent = "Press Ctrl/Cmd+C";
+    }
+  });
+
+  function showFileProblems(err) {
+    fileHelp.hidden = !(err instanceof ChartFileError);
+    if (fileHelp.hidden) return;
+    problemList.hidden = !err.hasDetails;
+    problemList.replaceChildren(...err.problems.map((p) => h("li", {}, p)));
+    reportBox.value = problemReport(err, location.origin);
+    reportBox.hidden = true;
+    copyProblems.textContent = "Copy problems for your chatbot";
+  }
+
   async function run(action) {
     error.textContent = "";
+    showFileProblems(null);
     try {
       await action();
     } catch (err) {
       error.textContent = err.message;
+      showFileProblems(err);
     }
   }
 
@@ -152,7 +182,7 @@ function showHome() {
             ", then make your own copy to edit."),
           h("p", { class: "example" }, "Have a chart file you exported? ",
             h("button", { class: "btn", type: "button", onclick: () => fileInput.click() }, "Import a chart"), fileInput),
-          error),
+          error, fileHelp),
       ),
       recentPanel,
       h(

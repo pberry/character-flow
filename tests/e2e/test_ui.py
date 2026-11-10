@@ -833,6 +833,38 @@ def test_import_refuses_a_broken_file(page: Page, live_server):
     assert page.url.rsplit("/", 1)[-1] != edit_key
 
 
+def test_import_lists_every_problem_to_hand_back_to_an_ai(page: Page, live_server):
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    create_character(page, live_server)
+    page.get_by_text("Greataxe", exact=True).click()
+    expect(page.locator("[data-box]")).to_have_count(1)
+    file = json.loads(open(export_file(page).path(), "rb").read())
+    file["data"]["boxes"][0]["lane"] = "l9"
+    del file["data"]["boxes"][0]["x"]
+    file["data"]["lanes"][1]["color"] = 3
+
+    import_file(page, live_server, "edited.json", json.dumps(file).encode())
+    expect(page.locator("p.error")).to_have_text("This chart file is damaged (3 problems).")
+    expect(page.locator(".problems li")).to_have_text([
+        "lane 2 (l2) is incomplete",
+        'box 1 (b1) is in lane "l9", which doesn\'t exist',
+        "box 1 (b1) has no position",
+    ])
+    page.get_by_role("button", name="Copy problems for your chatbot").click()
+    expect(page.get_by_role("button", name="Copied")).to_be_visible()
+    report = page.evaluate("navigator.clipboard.readText()")
+    assert "- box 1 (b1) has no position" in report
+    assert report.endswith(live_server + "/chart-format.md")
+
+    # One problem is named in the message alone, but can still be copied.
+    file["data"]["boxes"][0]["x"] = 20
+    file["data"]["lanes"][1]["color"] = "#fecaca"
+    import_file(page, live_server, "edited.json", json.dumps(file).encode())
+    expect(page.locator("p.error")).to_have_text("This chart file is damaged: box 1 (b1) is in lane \"l9\", which doesn't exist.")
+    expect(page.locator(".problems")).to_be_hidden()
+    expect(page.get_by_role("button", name="Copy problems for your chatbot")).to_be_visible()
+
+
 def test_no_html_injection_sinks():
     """Chart text from strangers shows up on view pages, so it must never be
     parsed as HTML (it could read edit links from localStorage)."""

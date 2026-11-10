@@ -2,7 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { addBox, addEdge, CHART_VERSION, newChart, normalizeChart } from "../../app/static/js/model.js";
-import { FILE_FORMAT, MAX_FILE_BYTES, exportChart, exportFilename, parseChartFile, readChartFile } from "../../app/static/js/transfer.js";
+import {
+  ChartFileError, FILE_FORMAT, MAX_FILE_BYTES, MAX_PROBLEMS, exportChart, exportFilename, parseChartFile, problemReport, readChartFile,
+} from "../../app/static/js/transfer.js";
 
 const fixture = () => readFileSync(new URL("./fixtures/chart-v2.json", import.meta.url), "utf8");
 
@@ -151,6 +153,79 @@ for (const [label, edit] of Object.entries(BREAKAGE)) {
 test("the damage message names what's wrong", () => {
   assert.throws(() => parseChartFile(damaged((d) => { d.boxes[1].x = "far"; })), /box 2/);
   assert.throws(() => parseChartFile(damaged((d) => { d.edges[0].to.box = "nope"; })), /arrow 1/);
+});
+
+// The ChartFileError parseChartFile throws for `text`.
+function problemsWith(text) {
+  try {
+    parseChartFile(text);
+  } catch (err) {
+    assert.ok(err instanceof ChartFileError, err.message);
+    return err;
+  }
+  assert.fail("the file imported");
+}
+
+test("one problem is named in the message itself", () => {
+  const err = problemsWith(damaged((d) => { d.boxes[1].lane = "l9"; }));
+  assert.equal(err.message, 'This chart file is damaged: box 2 (b2) is in lane "l9", which doesn\'t exist.');
+  assert.deepEqual(err.problems, ['box 2 (b2) is in lane "l9", which doesn\'t exist']);
+  assert.equal(err.hasDetails, false);
+});
+
+test("every problem in a file is reported at once", () => {
+  const err = problemsWith(damaged((d) => {
+    d.boxes[0].shape = "rect";
+    delete d.boxes[0].x;
+    d.boxes[1].id = d.boxes[0].id;
+    d.edges[0].to = { box: "b9", side: "middle" };
+    d.character.spells = [{}];
+  }));
+  assert.equal(err.message, "This chart file is damaged (5 problems).");
+  assert.deepEqual(err.problems, [
+    "spell 1 has no name",
+    "box 1 (b1) has no position",
+    'its box id "b1" is used more than once',
+    'arrow 1 (e1)\'s end is box "b9", which doesn\'t exist',
+    'arrow 1 (e1)\'s end side "middle" isn\'t one of top, right, bottom, left',
+  ]);
+  assert.equal(err.hasDetails, true);
+});
+
+test("a missing list isn't reported again through everything that refers to it", () => {
+  assert.deepEqual(problemsWith(damaged((d) => { delete d.lanes; })).problems, ["its lane list is missing"]);
+  assert.deepEqual(problemsWith(damaged((d) => { d.boxes = "lots"; })).problems, ["its box list is missing"]);
+  assert.deepEqual(problemsWith(fileText({ name: "", data: 3 })).problems, ["it has no chart name", "it has no chart data"]);
+});
+
+test("a long list of problems is cut short", () => {
+  const err = problemsWith(damaged((d) => {
+    d.boxes = Array.from({ length: MAX_PROBLEMS + 5 }, (_, i) => ({ id: `b${i + 1}`, lane: "l1", x: 20, y: 10, w: 160, h: 70, text: "", color: 3 }));
+  }));
+  assert.equal(err.message, `This chart file is damaged (${MAX_PROBLEMS + 5} problems).`);
+  assert.equal(err.problems.length, MAX_PROBLEMS + 1);
+  assert.equal(err.problems.at(-1), "…and 5 more");
+});
+
+test("invalid JSON says where it broke", () => {
+  const err = problemsWith('{"format": "character-flow-chart", "name": "A",}');
+  assert.match(err.message, /isn't valid JSON/);
+  assert.equal(err.problems.length, 1);
+  assert.equal(err.hasDetails, true);
+});
+
+test("a file without the format marker says what's missing", () => {
+  assert.deepEqual(problemsWith('{"name": "A", "data": {}}').problems, ['its "format" is undefined, not "character-flow-chart"']);
+  assert.deepEqual(problemsWith("[]").problems, []);
+});
+
+test("the report for an AI assistant lists the problems and points at the guide", () => {
+  const err = problemsWith(damaged((d) => { delete d.boxes[0].x; d.lanes[0].color = 3; }));
+  const report = problemReport(err, "https://flow.example.org");
+  assert.match(report, /^Character Flow couldn't import this chart file\. This chart file is damaged \(2 problems\)\./);
+  assert.match(report, /\n- lane 1 \(l1\) is incomplete\n- box 1 \(b1\) has no position\n/);
+  assert.match(report, /complete file as JSON/);
+  assert.match(report, /https:\/\/flow\.example\.org\/chart-format\.md$/);
 });
 
 test("refuses a file too large to be a chart without reading it", async () => {
