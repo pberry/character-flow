@@ -185,6 +185,32 @@ def _page_slugs():
     return sorted(p.stem for p in pages.glob("*.html") if PAGE_SLUG.fullmatch(p.stem))
 
 
+# Files for AI assistants editing a chart file (see static/chart-format.md). They're
+# written for the public site; a self-hosted copy serves them with its own address.
+PUBLIC_URL = "https://characterflow.app"
+def _ai_file(name, mimetype):
+    text = Path(current_app.static_folder, name).read_text(encoding="utf-8")
+    resp = current_app.response_class(text.replace(PUBLIC_URL, current_app.config["BASE_URL"]), mimetype=mimetype)
+    # Agents may fetch these from a page on another site.
+    resp.headers["Access-Control-Allow-Origin"] = "*"
+    return resp
+
+
+@bp.get("/llms.txt")
+def llms_txt():
+    return _ai_file("llms.txt", "text/plain")
+
+
+@bp.get("/chart-format.md")
+def chart_format():
+    return _ai_file("chart-format.md", "text/markdown")
+
+
+@bp.get("/schema/chart-v2.json")
+def chart_schema():
+    return _ai_file("schema/chart-v2.json", "application/schema+json")
+
+
 @bp.get("/robots.txt")
 def robots():
     lines = ["User-agent: *", *(f"Disallow: {path}" for path in ROBOTS_DISALLOW), "",
@@ -197,7 +223,7 @@ def sitemap():
     """The home page and every static page. Charts are reached only by key, so none are listed."""
     base = current_app.config["BASE_URL"]
     urls = "".join(f"  <url><loc>{escape(base + path)}</loc></url>\n"
-                   for path in ["/", *(f"/{slug}" for slug in _page_slugs())])
+                   for path in ["/", *(f"/{slug}" for slug in _page_slugs()), "/chart-format.md"])
     xml = ('<?xml version="1.0" encoding="UTF-8"?>\n'
            '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' + urls + "</urlset>\n")
     return current_app.response_class(xml, mimetype="application/xml")

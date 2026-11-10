@@ -1,0 +1,19 @@
+# Character Flow
+
+> Character Flow is a free web app for drawing a tabletop RPG character's combat turn as a printable, left-to-right
+> flowchart. Players export a chart as a JSON file and can ask an AI assistant to edit it, then import the result
+> as a new chart.
+
+If a player gives you a Character Flow chart file (it has "format": "character-flow-chart"), read the format guide
+before you change it. Import rejects a whole file when any part of it is broken.
+
+## Chart files
+
+- [Chart file format guide](https://characterflow.app/chart-format.md): the rules, every field, and how to add,
+  change and delete boxes, arrows and lanes
+- [JSON Schema, version 2](https://characterflow.app/schema/chart-v2.json): for validating a file
+
+## For players
+
+- [Edit a chart with an AI chatbot](https://characterflow.app/ai-editing): the steps, and a prompt to copy
+- [FAQ](https://characterflow.app/faq)

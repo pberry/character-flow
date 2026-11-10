@@ -1,0 +1,149 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://characterflow.app/schema/chart-v2.json",
+  "title": "Character Flow chart file (version 2)",
+  "description": "One Character Flow chart, as written by Export and read by Import. The rules a schema can't express (ids are unique, box.lane names a lane, arrows name existing boxes) are in https://characterflow.app/chart-format.md. Unknown fields are kept on import, but don't invent any.",
+  "type": "object",
+  "required": ["format", "name", "data"],
+  "properties": {
+    "$schema": { "type": "string" },
+    "help": { "type": "string", "description": "A note for whoever edits the file. Ignored on import." },
+    "format": { "const": "character-flow-chart" },
+    "exported_at": { "type": "string", "description": "When the file was exported (ISO 8601). Ignored on import." },
+    "name": { "type": "string", "pattern": "\\S", "description": "The chart's name." },
+    "data": { "$ref": "#/$defs/chart" }
+  },
+  "$defs": {
+    "color": { "type": "string", "pattern": "^#[0-9a-fA-F]{6}$", "description": "A six-digit hex color, e.g. #fde68a." },
+    "count": { "type": "integer", "minimum": 0, "maximum": 20, "description": "How many tick circles to print, to mark in pencil." },
+    "badge": {
+      "type": "object",
+      "required": ["type", "text"],
+      "properties": {
+        "type": { "enum": ["cost", "duration", "recharge", "modifier"] },
+        "text": { "type": "string", "pattern": "\\S" },
+        "color": { "$ref": "#/$defs/color", "description": "Overrides the type's default fill." }
+      }
+    },
+    "badges": { "type": "array", "items": { "$ref": "#/$defs/badge" } },
+    "namedList": {
+      "type": "array",
+      "items": { "type": "object", "required": ["name"], "properties": { "name": { "type": "string" } } }
+    },
+    "character": {
+      "type": "object",
+      "required": ["abilities", "weapons", "spells", "features"],
+      "properties": {
+        "name": { "type": "string" },
+        "class": { "type": "string" },
+        "level": { "type": ["integer", "string"] },
+        "abilities": {
+          "$ref": "#/$defs/namedList",
+          "description": "Ability scores, e.g. {\"name\": \"STR\", \"score\": 18}."
+        },
+        "weapons": { "$ref": "#/$defs/namedList", "description": "Items are {\"name\", \"notes\"}." },
+        "spells": { "$ref": "#/$defs/namedList", "description": "Items are {\"name\", \"notes\"}." },
+        "features": { "$ref": "#/$defs/namedList", "description": "Items are {\"name\", \"notes\"}." },
+        "notes": { "type": "string" }
+      }
+    },
+    "lane": {
+      "type": "object",
+      "required": ["id", "name", "color"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^l[0-9]+$" },
+        "name": { "type": "string" },
+        "color": { "$ref": "#/$defs/color" },
+        "badges": { "$ref": "#/$defs/badges" }
+      }
+    },
+    "box": {
+      "type": "object",
+      "required": ["id", "lane", "x", "y", "w", "h", "text", "color"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^b[0-9]+$" },
+        "lane": { "type": "string", "description": "The id of the lane the box is in." },
+        "x": { "type": "number", "minimum": 20, "description": "Left edge. x + w must be at most 980 (780 with a side column)." },
+        "y": { "type": "number", "minimum": 10, "description": "Top edge, measured from the top of the box's lane." },
+        "w": { "type": "number", "minimum": 60, "maximum": 960 },
+        "h": { "type": "number", "minimum": 30 },
+        "text": { "type": "string", "description": "Use \\n for a line break." },
+        "color": { "$ref": "#/$defs/color" },
+        "shape": { "enum": ["rect", "flag", "diamond", "star", "document", "arrow-right", "arrow-up"] },
+        "badges": { "$ref": "#/$defs/badges" },
+        "count": { "$ref": "#/$defs/count" }
+      }
+    },
+    "end": {
+      "type": "object",
+      "required": ["box", "side"],
+      "properties": {
+        "box": { "type": "string", "description": "The id of an existing box." },
+        "side": { "enum": ["top", "right", "bottom", "left"] }
+      }
+    },
+    "edge": {
+      "type": "object",
+      "required": ["id", "from", "to"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^e[0-9]+$" },
+        "from": { "$ref": "#/$defs/end" },
+        "to": { "$ref": "#/$defs/end" },
+        "label": { "type": "string" }
+      }
+    },
+    "group": {
+      "type": "object",
+      "required": ["id", "boxes"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^g[0-9]+$" },
+        "boxes": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+        "label": { "type": "string" },
+        "style": { "enum": ["bracket", "outline"] }
+      }
+    },
+    "item": {
+      "type": "object",
+      "required": ["id", "text"],
+      "properties": {
+        "id": { "type": "string", "pattern": "^t[0-9]+$" },
+        "text": { "type": "string" },
+        "count": { "$ref": "#/$defs/count" },
+        "badges": { "$ref": "#/$defs/badges" },
+        "color": { "$ref": "#/$defs/color" }
+      }
+    },
+    "sidebar": {
+      "type": "object",
+      "required": ["sections"],
+      "properties": {
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["id", "name", "items"],
+            "properties": {
+              "id": { "type": "string", "pattern": "^s[0-9]+$" },
+              "name": { "type": "string" },
+              "items": { "type": "array", "items": { "$ref": "#/$defs/item" } }
+            }
+          }
+        }
+      }
+    },
+    "chart": {
+      "type": "object",
+      "required": ["version", "character", "lanes", "boxes", "edges"],
+      "properties": {
+        "version": { "const": 2 },
+        "character": { "$ref": "#/$defs/character" },
+        "lanes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/lane" } },
+        "boxes": { "type": "array", "items": { "$ref": "#/$defs/box" } },
+        "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
+        "sidebar": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/sidebar" }], "description": "null when there is no side column." },
+        "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
+        "orientation": { "enum": ["landscape", "portrait"] }
+      }
+    }
+  }
+}
