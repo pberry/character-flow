@@ -7,6 +7,7 @@ import os
 import re
 import urllib.request
 
+from jsonschema import Draft202012Validator
 from playwright.sync_api import Page, expect
 
 
@@ -790,6 +791,11 @@ def test_export_and_import_a_chart(page: Page, live_server):
     assert file["name"] == "Brakka"
     assert [b["text"] for b in file["data"]["boxes"]] == ["Greataxe\n1d12+4"]
     assert edit_key.encode() not in content and view_key.encode() not in content
+    # It points an AI assistant at this site's guide and schema, and the schema accepts it.
+    assert file["$schema"] == live_server + "/schema/chart-v2.json"
+    assert live_server + "/chart-format.md" in file["help"]
+    schema = json.loads(urllib.request.urlopen(file["$schema"]).read())
+    assert list(Draft202012Validator(schema).iter_errors(file)) == []
 
     # Importing makes a new chart with new links, and leaves the original alone.
     import_file(page, live_server, download.suggested_filename, content)

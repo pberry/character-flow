@@ -38,7 +38,14 @@ test("an export holds the chart but neither of its keys", () => {
   const { text } = exportChart(record());
   assert.ok(!text.includes("secret-edit"));
   assert.ok(!text.includes("secret-view"));
-  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ["data", "exported_at", "format", "name"]);
+  assert.deepEqual(Object.keys(JSON.parse(text)).sort(), ["$schema", "data", "exported_at", "format", "help", "name"]);
+});
+
+test("an export says where its format is described, for whoever edits it", () => {
+  const file = JSON.parse(exportChart(record(), new Date(), "https://flow.example.org").text);
+  assert.equal(file.$schema, `https://flow.example.org/schema/chart-v${CHART_VERSION}.json`);
+  assert.match(file.help, /https:\/\/flow\.example\.org\/chart-format\.md/);
+  assert.equal(Object.keys(file)[0], "$schema");
 });
 
 test("an export records the chart's version and the time", () => {

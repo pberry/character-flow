@@ -115,14 +115,27 @@ export function exportFilename(name, now = new Date()) {
   return `${safe}-${now.toLocaleDateString("en-CA")}.json`;
 }
 
-export function exportChart({ name, data }, now = new Date()) {
-  const file = { format: FILE_FORMAT, exported_at: now.toISOString(), name, data };
+// Files are often handed to an AI assistant to edit, so each one says where its
+// format is described (see app/static/chart-format.md). Import ignores both notes.
+export const formatGuideUrl = (origin) => `${origin}/chart-format.md`;
+export const schemaUrl = (origin) => `${origin}/schema/chart-v${CHART_VERSION}.json`;
+
+export function exportChart({ name, data }, now = new Date(), origin = "https://characterflow.app") {
+  const file = {
+    $schema: schemaUrl(origin),
+    help: `A Character Flow chart. To edit it, read ${formatGuideUrl(origin)} first. Keep "format" and `
+      + `"data.version" unchanged, keep ids unique, and reply with the whole file as JSON.`,
+    format: FILE_FORMAT,
+    exported_at: now.toISOString(),
+    name,
+    data,
+  };
   return { filename: exportFilename(name, now), text: `${JSON.stringify(file, null, 2)}\n` };
 }
 
 // Downloads what's on screen, including changes that haven't autosaved yet.
 export function downloadChart(record) {
-  const { filename, text } = exportChart(record);
+  const { filename, text } = exportChart(record, new Date(), location.origin);
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));
   const link = document.createElement("a");
   link.href = url;
