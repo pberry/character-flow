@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- **Tall charts print on several pages.** A chart that would print below 70% scale on one page now splits between
+  lanes onto as few pages as keep it readable, each with the character header and notes. The tracker column prints
+  on page 1. The editor marks where each printed page ends. Charts that fit on one page print as before
+  ([#45](https://github.com/pberry/character-flow/issues/45)).
+
 ## [1.9.0] - 2026-11-09
 
 ### Added

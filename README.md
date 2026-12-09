@@ -243,7 +243,7 @@ Back up that file to back up your work.
 | Delete a lane | Select it and press Delete or use "Delete lane". Its boxes and their arrows go with it (you're asked first). A chart keeps at least one lane |
 | Pan / zoom | Drag empty canvas / mouse wheel or trackpad pinch / the − + buttons. "Fit" frames the whole chart |
 | Save | Autosaves; or Save button / Ctrl+S / Cmd+S |
-| Print | Print button — prints the chart on one letter page; choose "Save as PDF" in the dialog for a PDF |
+| Print | Print button — prints the chart on one letter page (or several, split between lanes, if it's very tall); choose "Save as PDF" in the dialog for a PDF |
 | Print orientation | Landscape / Portrait buttons next to Print. Saved with the chart; new charts start landscape |
 
 ## Edit the character
@@ -326,7 +326,9 @@ Boxes can't be dragged or resized past the edge. When cards are clicked into a f
 in the same lane and the lane grows taller; boxes already placed are never rearranged.
 
 A second dashed line marks the bottom of the printed page. Lanes that run past it still print on one page, but the
-whole chart is scaled down to fit, and the line turns red as a warning. About five standard boxes fit in a row.
+whole chart is scaled down to fit, and the line turns red as a warning. A chart that would shrink below 70% prints
+on several pages instead, split between lanes, and blue lines mark where each printed page ends. The tracker column
+prints on page 1 only; the header and notes print on every page. Arrows crossing a page break are cut there. About five standard boxes fit in a row.
 
 The character's **Notes** from the questionnaire print in a strip under the chart. When there are notes, the chart
 area is 0.8in shorter, so the bottom-of-page line moves up to match ("notes print below"). Notes longer than four
