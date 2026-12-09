@@ -263,6 +263,9 @@ Tracked as GitHub issues:
 - [#7](https://github.com/pberry/character-flow/issues/7) Keep lane headers visible when panning
 - [#8](https://github.com/pberry/character-flow/issues/8) Touch support
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
+- [#45](https://github.com/pberry/character-flow/issues/45) Print tall charts across several pages, breaking between lanes
+- [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
+- [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
 
 ## Constraints
 
