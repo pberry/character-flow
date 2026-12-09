@@ -5,6 +5,9 @@ html, body { background: #fff !important; height: auto; }
 #app { display: none !important; }
 
 #print-sheet { display: block !important; width: 10.2in; }
+/* One .print-page per printed page (printPages in layout.js). */
+.print-page { break-after: page; }
+.print-page:last-child { break-after: auto; }
 .print-header {
   display: flex; justify-content: space-between; align-items: flex-start; gap: 16px;
   height: 0.7in; overflow: hidden; border-bottom: 1px solid #999; margin-bottom: 0.05in;
