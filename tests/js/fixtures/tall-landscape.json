@@ -1,0 +1,1192 @@
+{
+  "$schema": "https://characterflow.app/schema/chart-v2.json",
+  "help": "A Character Flow chart. To edit it, read https://characterflow.app/chart-format.md first. Keep \"format\" and \"data.version\" unchanged, keep ids unique, and reply with the whole file as JSON.",
+  "format": "character-flow-chart",
+  "exported_at": "2026-12-08T00:00:00.000Z",
+  "name": "Tall landscape chart",
+  "data": {
+    "version": 2,
+    "character": {
+      "name": "Tess Tallchart",
+      "class": "Sorcerer",
+      "level": 5,
+      "abilities": [
+        {
+          "name": "STR",
+          "score": 10
+        },
+        {
+          "name": "DEX",
+          "score": 11
+        },
+        {
+          "name": "CON",
+          "score": 12
+        },
+        {
+          "name": "INT",
+          "score": 13
+        },
+        {
+          "name": "WIS",
+          "score": 14
+        },
+        {
+          "name": "CHA",
+          "score": 15
+        }
+      ],
+      "weapons": [
+        {
+          "name": "Staff",
+          "notes": "+2 1d6"
+        }
+      ],
+      "spells": [
+        {
+          "name": "Spark",
+          "notes": "60' +5 1d10"
+        }
+      ],
+      "features": [
+        {
+          "name": "Trick",
+          "notes": "Once per rest"
+        }
+      ],
+      "notes": "Made-up test chart: seven lanes, about three landscape pages tall.\nKeep lane heights as they are."
+    },
+    "lanes": [
+      {
+        "badges": [],
+        "color": "#ffffff",
+        "id": "l1",
+        "name": "Key"
+      },
+      {
+        "badges": [],
+        "color": "#fbcfe8",
+        "id": "l2",
+        "name": "Action: Attacks"
+      },
+      {
+        "badges": [],
+        "color": "#fbcfe8",
+        "id": "l3",
+        "name": "Action: Defense"
+      },
+      {
+        "badges": [],
+        "color": "#ffffff",
+        "id": "l4",
+        "name": "Bonus Actions"
+      },
+      {
+        "badges": [],
+        "color": "#ffffff",
+        "id": "l5",
+        "name": "Other Actions"
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "id": "l6",
+        "name": "Companion"
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "id": "l8",
+        "name": "Reactions"
+      }
+    ],
+    "boxes": [
+      {
+        "badges": [],
+        "color": "#fde68a",
+        "h": 70,
+        "id": "b12",
+        "lane": "l8",
+        "shape": "rect",
+        "text": "Ability 1\nDetail line 1",
+        "w": 160,
+        "x": 470,
+        "y": 30
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L3",
+            "color": "#bfdbfe"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 70,
+        "id": "b6",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 2\nDetail line 1",
+        "w": 160,
+        "x": 620,
+        "y": 20
+      },
+      {
+        "badges": [],
+        "color": "#fecaca",
+        "h": 70,
+        "id": "b44",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 3\nDetail line 1",
+        "w": 160,
+        "x": 410,
+        "y": 120
+      },
+      {
+        "badges": [],
+        "color": "#fed7aa",
+        "h": 70,
+        "id": "b45",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 4\nDetail line 1",
+        "w": 160,
+        "x": 210,
+        "y": 120
+      },
+      {
+        "badges": [],
+        "color": "#a5b4fc",
+        "h": 70,
+        "id": "b46",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 5\nDetail line 1",
+        "w": 160,
+        "x": 300,
+        "y": 30
+      },
+      {
+        "badges": [],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b47",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 6\nDetail line 1",
+        "w": 160,
+        "x": 520,
+        "y": 30
+      },
+      {
+        "badges": [],
+        "color": "#99f6e4",
+        "h": 70,
+        "id": "b42",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 7\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 30
+      },
+      {
+        "badges": [],
+        "color": "#99f6e4",
+        "h": 80,
+        "id": "b25",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 8\nDetail line 1",
+        "w": 180,
+        "x": 20,
+        "y": 20
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "1 SP",
+            "color": "#ddd6fe"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 60,
+        "id": "b10",
+        "lane": "l8",
+        "shape": "rect",
+        "text": "Ability 9",
+        "w": 210,
+        "x": 20,
+        "y": 30
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "2 SP",
+            "color": "#a5b4fc"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 70,
+        "id": "b11",
+        "lane": "l8",
+        "shape": "rect",
+        "text": "Ability 10\nDetail line 1",
+        "w": 160,
+        "x": 260,
+        "y": 30
+      },
+      {
+        "badges": [],
+        "color": "#fecaca",
+        "h": 70,
+        "id": "b2",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 11\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 190
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L1",
+            "color": "#fde68a"
+          }
+        ],
+        "color": "#a5b4fc",
+        "h": 160,
+        "id": "b14",
+        "lane": "l2",
+        "shape": "flag",
+        "text": "Ability 12\nDetail line 1\nDetail line 2\nDetail line 3\nDetail line 4\nDetail line 5",
+        "w": 190,
+        "x": 20,
+        "y": 20
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L2",
+            "color": "#fde68a"
+          }
+        ],
+        "color": "#a5b4fc",
+        "h": 160,
+        "id": "b13",
+        "lane": "l2",
+        "shape": "flag",
+        "text": "Ability 13\nDetail line 1\nDetail line 2\nDetail line 3\nDetail line 4\nDetail line 5",
+        "w": 190,
+        "x": 240,
+        "y": 30
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L3"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 70,
+        "id": "b49",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 14\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 410
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1m",
+            "color": "#ddd6fe"
+          },
+          {
+            "type": "cost",
+            "text": "2 SP"
+          }
+        ],
+        "color": "#ddd6fe",
+        "h": 50,
+        "id": "b32",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 15",
+        "w": 170,
+        "x": 370,
+        "y": 30
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "2 SP",
+            "color": "#ddd6fe"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 80,
+        "id": "b20",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 16\nDetail line 1",
+        "w": 180,
+        "x": 20,
+        "y": 520
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "Cantrip"
+          },
+          {
+            "type": "recharge",
+            "text": "LR"
+          },
+          {
+            "type": "duration",
+            "text": "1h",
+            "color": "#fed7aa"
+          }
+        ],
+        "color": "#fed7aa",
+        "h": 110,
+        "id": "b21",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 17\nDetail line 1\nDetail line 2\nDetail line 3",
+        "w": 180,
+        "x": 540,
+        "y": 140
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L1"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 90,
+        "id": "b22",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 18\nDetail line 1\nDetail line 2",
+        "w": 160,
+        "x": 20,
+        "y": 290
+      },
+      {
+        "badges": [
+          {
+            "type": "modifier",
+            "text": "CONC"
+          },
+          {
+            "type": "duration",
+            "text": "1 round"
+          },
+          {
+            "type": "cost",
+            "text": "1 SP",
+            "color": "#ddd6fe"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 110,
+        "id": "b23",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 19\nDetail line 1\nDetail line 2\nDetail line 3",
+        "w": 170,
+        "x": 30,
+        "y": 630
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L3",
+            "color": "#bfdbfe"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 150,
+        "id": "b24",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 20\nDetail line 1\nDetail line 2\nDetail line 3\nDetail line 4\nDetail line 5",
+        "w": 160,
+        "x": 240,
+        "y": 230
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "1 SP"
+          }
+        ],
+        "color": "#fed7aa",
+        "h": 100,
+        "id": "b18",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 21\nDetail line 1\nDetail line 2",
+        "w": 180,
+        "x": 430,
+        "y": 280
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1h",
+            "color": "#fed7aa"
+          },
+          {
+            "type": "cost",
+            "text": "Cantrip"
+          }
+        ],
+        "color": "#fed7aa",
+        "h": 110,
+        "id": "b19",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 22\nDetail line 1\nDetail line 2\nDetail line 3",
+        "w": 160,
+        "x": 610,
+        "y": 410
+      },
+      {
+        "badges": [],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b36",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 23\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 180
+      },
+      {
+        "badges": [],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b8",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 24\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 100
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b7",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 25\nDetail line 1",
+        "w": 170,
+        "x": 220,
+        "y": 100
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1 round",
+            "color": "#fecaca"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 70,
+        "id": "b5",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 26\nDetail line 1",
+        "w": 160,
+        "x": 340,
+        "y": 190
+      },
+      {
+        "badges": [],
+        "color": "#99f6e4",
+        "h": 80,
+        "id": "b3",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 27\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 10
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "2 SP",
+            "color": "#ddd6fe"
+          },
+          {
+            "type": "duration",
+            "text": "1 round",
+            "color": "#ddd6fe"
+          },
+          {
+            "type": "recharge",
+            "text": "LR"
+          }
+        ],
+        "color": "#ddd6fe",
+        "h": 50,
+        "id": "b34",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 28",
+        "w": 160,
+        "x": 620,
+        "y": 20
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "Cantrip",
+            "color": "#ddd6fe"
+          },
+          {
+            "type": "duration",
+            "text": "1m",
+            "color": "#99f6e4"
+          }
+        ],
+        "color": "#ddd6fe",
+        "h": 90,
+        "id": "b35",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 29\nDetail line 1\nDetail line 2",
+        "w": 190,
+        "x": 590,
+        "y": 100
+      },
+      {
+        "badges": [
+          {
+            "type": "recharge",
+            "text": "LR"
+          },
+          {
+            "type": "recharge",
+            "text": "SR",
+            "color": "#bbf7d0"
+          }
+        ],
+        "color": "#99f6e4",
+        "h": 70,
+        "id": "b40",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 30\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 150
+      },
+      {
+        "badges": [
+          {
+            "type": "recharge",
+            "text": "SR",
+            "color": "#bbf7d0"
+          }
+        ],
+        "color": "#99f6e4",
+        "h": 70,
+        "id": "b41",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 31\nDetail line 1",
+        "w": 170,
+        "x": 20,
+        "y": 110
+      },
+      {
+        "badges": [],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b55",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 32\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 290
+      },
+      {
+        "badges": [],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b56",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 33\nDetail line 1",
+        "w": 160,
+        "x": 230,
+        "y": 290
+      },
+      {
+        "badges": [],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b54",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 34\nDetail line 1",
+        "w": 160,
+        "x": 400,
+        "y": 290
+      },
+      {
+        "badges": [
+          {
+            "type": "modifier",
+            "text": "CONC",
+            "color": "#fbcfe8"
+          }
+        ],
+        "color": "#fecaca",
+        "h": 80,
+        "id": "b9",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 35\nDetail line 1",
+        "w": 180,
+        "x": 600,
+        "y": 170
+      },
+      {
+        "badges": [],
+        "color": "#bbf7d0",
+        "h": 70,
+        "id": "b43",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 36\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 120
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b26",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 37\nDetail line 1",
+        "w": 160,
+        "x": 20,
+        "y": 220
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b30",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 38\nDetail line 1",
+        "w": 160,
+        "x": 210,
+        "y": 220
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 110,
+        "id": "b57",
+        "lane": "l6",
+        "shape": "flag",
+        "text": "Ability 39\nDetail line 1\nDetail line 2\nDetail line 3",
+        "w": 170,
+        "x": 30,
+        "y": 10
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b27",
+        "lane": "l6",
+        "shape": "rect",
+        "text": "Ability 40\nDetail line 1",
+        "w": 160,
+        "x": 320,
+        "y": 20
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b28",
+        "lane": "l6",
+        "shape": "rect",
+        "text": "Ability 41\nDetail line 1",
+        "w": 280,
+        "x": 270,
+        "y": 110
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b48",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 42\nDetail line 1",
+        "w": 160,
+        "x": 430,
+        "y": 110
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b58",
+        "lane": "l1",
+        "shape": "rect",
+        "text": "Ability 43\nDetail line 1",
+        "w": 160,
+        "x": 600,
+        "y": 120
+      },
+      {
+        "badges": [],
+        "color": "#e5e7eb",
+        "h": 70,
+        "id": "b50",
+        "lane": "l2",
+        "shape": "document",
+        "text": "Ability 44\nDetail line 1",
+        "w": 230,
+        "x": 540,
+        "y": 20
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "1 SP"
+          },
+          {
+            "type": "duration",
+            "text": "1h",
+            "color": "#fed7aa"
+          }
+        ],
+        "color": "#fed7aa",
+        "h": 80,
+        "id": "b51",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 45\nDetail line 1",
+        "w": 210,
+        "x": 270,
+        "y": 420
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "2 SP"
+          },
+          {
+            "type": "duration",
+            "text": "1 round"
+          }
+        ],
+        "color": "#fed7aa",
+        "h": 90,
+        "id": "b59",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 46\nDetail line 1\nDetail line 2",
+        "w": 210,
+        "x": 330,
+        "y": 680
+      },
+      {
+        "badges": [],
+        "color": "#fbcfe8",
+        "h": 130,
+        "id": "b60",
+        "lane": "l2",
+        "shape": "flag",
+        "text": "Ability 47\nDetail line 1\nDetail line 2\nDetail line 3\nDetail line 4",
+        "w": 180,
+        "x": 600,
+        "y": 660
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L1"
+          },
+          {
+            "type": "duration",
+            "text": "1h"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 50,
+        "id": "b52",
+        "lane": "l3",
+        "shape": "rect",
+        "text": "Ability 48",
+        "w": 170,
+        "x": 20,
+        "y": 20
+      },
+      {
+        "badges": [
+          {
+            "type": "cost",
+            "text": "L2",
+            "color": "#ddd6fe"
+          },
+          {
+            "type": "duration",
+            "text": "1 round"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 50,
+        "id": "b15",
+        "lane": "l3",
+        "shape": "rect",
+        "text": "Ability 49",
+        "w": 160,
+        "x": 30,
+        "y": 110
+      },
+      {
+        "badges": [
+          {
+            "type": "recharge",
+            "text": "LR"
+          },
+          {
+            "type": "modifier",
+            "text": "CONC"
+          },
+          {
+            "type": "cost",
+            "text": "2 SP",
+            "color": "#bfdbfe"
+          },
+          {
+            "type": "cost",
+            "text": "Cantrip",
+            "color": "#fde68a"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 120,
+        "id": "b16",
+        "lane": "l3",
+        "shape": "rect",
+        "text": "Ability 50\nDetail line 1\nDetail line 2\nDetail line 3",
+        "w": 180,
+        "x": 250,
+        "y": 20
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1m"
+          },
+          {
+            "type": "cost",
+            "text": "2 SP"
+          },
+          {
+            "type": "cost",
+            "text": "Cantrip",
+            "color": "#fde68a"
+          }
+        ],
+        "color": "#ddd6fe",
+        "h": 70,
+        "id": "b39",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 51\nDetail line 1",
+        "w": 160,
+        "x": 610,
+        "y": 240
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1h"
+          },
+          {
+            "type": "modifier",
+            "text": "CONC"
+          },
+          {
+            "type": "cost",
+            "text": "L1"
+          },
+          {
+            "type": "cost",
+            "text": "L2",
+            "color": "#fde68a"
+          }
+        ],
+        "color": "#fed7aa",
+        "h": 90,
+        "id": "b53",
+        "lane": "l2",
+        "shape": "rect",
+        "text": "Ability 52\nDetail line 1\nDetail line 2",
+        "w": 310,
+        "x": 380,
+        "y": 550
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1 round"
+          },
+          {
+            "type": "cost",
+            "text": "L1",
+            "color": "#a5b4fc"
+          },
+          {
+            "type": "recharge",
+            "text": "SR"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 80,
+        "id": "b4",
+        "lane": "l4",
+        "shape": "rect",
+        "text": "Ability 53\nDetail line 1",
+        "w": 160,
+        "x": 430,
+        "y": 10
+      },
+      {
+        "badges": [
+          {
+            "type": "duration",
+            "text": "1m",
+            "color": "#99f6e4"
+          },
+          {
+            "type": "cost",
+            "text": "L2",
+            "color": "#bfdbfe"
+          },
+          {
+            "type": "cost",
+            "text": "L3",
+            "color": "#fde68a"
+          }
+        ],
+        "color": "#ddd6fe",
+        "h": 100,
+        "id": "b38",
+        "lane": "l5",
+        "shape": "rect",
+        "text": "Ability 54\nDetail line 1\nDetail line 2",
+        "w": 160,
+        "x": 220,
+        "y": 120
+      },
+      {
+        "badges": [
+          {
+            "type": "modifier",
+            "text": "CONC"
+          },
+          {
+            "type": "duration",
+            "text": "1 round"
+          },
+          {
+            "type": "cost",
+            "text": "1 SP",
+            "color": "#a5b4fc"
+          }
+        ],
+        "color": "#bbf7d0",
+        "h": 90,
+        "id": "b17",
+        "lane": "l3",
+        "shape": "rect",
+        "text": "Ability 55\nDetail line 1\nDetail line 2",
+        "w": 160,
+        "x": 610,
+        "y": 40
+      }
+    ],
+    "edges": [
+      {
+        "from": {
+          "box": "b59",
+          "side": "right"
+        },
+        "id": "e1",
+        "label": "",
+        "to": {
+          "box": "b60",
+          "side": "left"
+        }
+      }
+    ],
+    "sidebar": {
+      "sections": [
+        {
+          "id": "s1",
+          "name": "Section 1",
+          "items": [
+            {
+              "id": "t1",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            },
+            {
+              "id": "t2",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            }
+          ]
+        },
+        {
+          "id": "s5",
+          "name": "Section 2",
+          "items": [
+            {
+              "id": "t13",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            },
+            {
+              "id": "t14",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            }
+          ]
+        },
+        {
+          "id": "s2",
+          "name": "Section 3",
+          "items": [
+            {
+              "id": "t4",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            },
+            {
+              "id": "t9",
+              "text": "Tracker item",
+              "count": 6,
+              "badges": []
+            },
+            {
+              "id": "t10",
+              "text": "Tracker item",
+              "count": 4,
+              "badges": []
+            },
+            {
+              "id": "t11",
+              "text": "Tracker item",
+              "count": 3,
+              "badges": []
+            },
+            {
+              "id": "t12",
+              "text": "Tracker item",
+              "count": 3,
+              "badges": []
+            }
+          ]
+        },
+        {
+          "id": "s3",
+          "name": "Section 4",
+          "items": [
+            {
+              "id": "t3",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            }
+          ]
+        },
+        {
+          "id": "s4",
+          "name": "Section 5",
+          "items": [
+            {
+              "id": "t5",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            },
+            {
+              "id": "t6",
+              "text": "Tracker item\nmore\nmore",
+              "count": 0,
+              "badges": []
+            },
+            {
+              "id": "t7",
+              "text": "Tracker item",
+              "count": 0,
+              "badges": []
+            },
+            {
+              "id": "t8",
+              "text": "Tracker item\nmore\nmore\nmore\nmore\nmore",
+              "count": 0,
+              "badges": []
+            }
+          ]
+        }
+      ]
+    },
+    "groups": [],
+    "orientation": "landscape"
+  }
+}

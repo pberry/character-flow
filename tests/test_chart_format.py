@@ -47,6 +47,10 @@ def test_the_frozen_backup_matches_the_schema():
     assert errors(json.loads(FIXTURE.read_text())) == []
 
 
+def test_the_tall_chart_fixture_matches_the_schema():
+    assert errors(json.loads((FIXTURE.parent / "tall-landscape.json").read_text())) == []
+
+
 @pytest.mark.parametrize("path", sorted((STATIC / "examples").glob("*.json")), ids=lambda p: p.name)
 def test_every_example_chart_matches_the_schema(path):
     example = json.loads(path.read_text())
