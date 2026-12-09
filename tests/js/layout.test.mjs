@@ -1,9 +1,11 @@
 import { test } from "node:test";
+import { readFileSync } from "node:fs";
 import assert from "node:assert/strict";
 import {
   layoutChart, laneAt, layoutBounds, HEADER_W, LANE_PAD, MIN_LANE_H, CONTENT_W, PAGE_W, PAGE_H,
   BOX_MAX_RIGHT, BOX_MIN_X, BOX_MIN_Y, findSlot, endOfLane, boxMaxRight, HEADER_BADGES, headerInsets,
   hasNotes, pageHeight, printAspect, PRINT_W_IN, PRINT_H_IN, NOTES_H_IN, PRINT_SIZES_IN, orientation,
+  printPages, MIN_PRINT_SCALE,
 } from "../../app/static/js/layout.js";
 import { newChart, addBox, setSidebar } from "../../app/static/js/model.js";
 import { SIDE_W, addItem } from "../../app/static/js/sidebar.js";
@@ -210,4 +212,77 @@ test("portrait prints the same width on a taller page", () => {
   assert.equal(layout.orientation, "portrait");
   assert.equal(layout.width, PAGE_W, "the canvas keeps its width");
   assert.equal(layout.pageH, pageHeight(c));
+});
+
+// A made-up chart shaped like a player's: seven lanes 210, 810, 184, 294, 380,
+// 200 and 120 px tall, a tracker column, and notes. Over three landscape pages tall.
+const tallChart = () =>
+  JSON.parse(readFileSync(new URL("./fixtures/tall-landscape.json", import.meta.url), "utf8")).data;
+
+// Pages hold whole lanes, in order, each lane exactly once.
+function assertWholeLanes(layout, pages) {
+  assert.deepEqual(pages.flatMap((p) => p.lanes), layout.lanes.map((l) => l.id));
+  assert.equal(pages[0].top, 0);
+  assert.equal(pages.at(-1).bottom, layout.height);
+  for (const [i, page] of pages.entries()) {
+    const first = layout.lanes.find((l) => l.id === page.lanes[0]);
+    if (i > 0) assert.equal(page.top, first.top, "a page starts at a lane's top");
+    if (i > 0) assert.equal(page.top, pages[i - 1].bottom, "pages leave nothing out");
+  }
+}
+
+test("a chart that fits prints on one page covering the whole chart", () => {
+  const c = newChart();
+  addBox(c, { lane: "l2", x: 100, y: 20, h: 70 });
+  const layout = layoutChart(c);
+  assert.deepEqual(printPages(layout), [
+    { top: 0, bottom: layout.height, lanes: layout.lanes.map((l) => l.id), scale: 1 },
+  ]);
+});
+
+test("a chart a little too tall still prints on one shrunk page", () => {
+  const c = newChart();
+  addBox(c, { lane: "l2", x: 100, y: 20, h: 300 });
+  const layout = layoutChart(c);
+  assert.ok(layout.height > layout.pageH && layout.pageH / layout.height >= MIN_PRINT_SCALE);
+  const pages = printPages(layout);
+  assert.equal(pages.length, 1);
+  assert.equal(pages[0].scale, layout.pageH / layout.height);
+});
+
+test("the tall chart splits between lanes onto three landscape pages", () => {
+  const layout = layoutChart(tallChart());
+  assert.ok(layout.pageH / layout.height < 0.35, "one page would print at about a third of the size");
+  const pages = printPages(layout);
+  assertWholeLanes(layout, pages);
+  // The tracker column (826 px) prints on page 1, so page 1 holds the lanes it reaches.
+  assert.deepEqual(pages.map((p) => p.lanes), [["l1", "l2"], ["l3", "l4"], ["l5", "l6", "l8"]]);
+  assert.ok(pages[0].bottom >= layout.sidebar.height);
+  assert.equal(pages[1].scale, 1);
+  assert.ok(pages[2].scale >= MIN_PRINT_SCALE);
+  assert.ok(pages[0].scale > 2 * (layout.pageH / layout.height), "page 1 prints over twice as large as before");
+});
+
+test("without the tracker column, the tallest lane gets its own page", () => {
+  const chart = { ...tallChart(), sidebar: null };
+  const layout = layoutChart(chart);
+  const pages = printPages(layout);
+  assertWholeLanes(layout, pages);
+  // Four pages either way; this split keeps the smallest page largest.
+  assert.deepEqual(pages.map((p) => p.lanes), [["l1"], ["l2"], ["l3", "l4"], ["l5", "l6", "l8"]]);
+  assert.equal(pages[1].scale, layout.pageH / 810, "the 810 px lane is shrunk only to fit its own page");
+  assert.ok(pages.every((p) => p.scale >= MIN_PRINT_SCALE));
+});
+
+test("in portrait the tall chart prints on two full-size pages", () => {
+  const layout = layoutChart({ ...tallChart(), orientation: "portrait" });
+  const pages = printPages(layout);
+  assertWholeLanes(layout, pages);
+  assert.equal(pages.length, 2);
+  assert.ok(pages.every((p) => p.scale === 1));
+});
+
+test("a chart with no lanes prints on one page", () => {
+  const layout = layoutChart({ ...newChart(), lanes: [] });
+  assert.equal(printPages(layout).length, 1);
 });

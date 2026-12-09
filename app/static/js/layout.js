@@ -73,6 +73,58 @@ export function printAspect(chart) {
 }
 export const pageHeight = (chart) => pageHFor(printAspect(chart));
 
+// Printing on more than one page. A chart that would print below MIN_PRINT_SCALE
+// on one page is split between lanes instead, so its text stays readable.
+export const MIN_PRINT_SCALE = 0.7;
+const printScale = (h, pageH) => Math.min(1, pageH / h);
+
+// Split a layout into printed pages of whole lanes, top to bottom: as few pages
+// as possible, then the largest smallest scale. A page may run past `pageH`
+// (it prints smaller) as long as it keeps MIN_PRINT_SCALE, unless it holds a
+// single lane that is taller than that on its own. The side column prints only
+// on page 1, so page 1 holds every lane the column reaches.
+// Returns [{ top, bottom, lanes: [lane ids], scale }]; one page covering the
+// whole layout when it fits.
+export function printPages(layout) {
+  const { lanes, pageH } = layout;
+  const n = lanes.length;
+  if (!n) return [{ top: 0, bottom: layout.height, lanes: [], scale: printScale(layout.height, pageH) }];
+  const sideH = layout.sidebar?.height || 0;
+  const laneEnd = (j) => lanes[j - 1].top + lanes[j - 1].height;
+  // Page 1 must end at or after the side column's bottom.
+  let firstMin = 1;
+  while (firstMin < n && laneEnd(firstMin) < sideH) firstMin++;
+  const span = (i, j) => {
+    const top = i === 0 ? 0 : lanes[i].top;
+    const bottom = j === n ? layout.height : i === 0 ? Math.max(laneEnd(j), sideH) : laneEnd(j);
+    return { top, bottom };
+  };
+  const allowed = (i, j) => {
+    if (i === 0 && j < firstMin) return false;
+    const { top, bottom } = span(i, j);
+    return bottom - top <= pageH / MIN_PRINT_SCALE || j === i + 1 || (i === 0 && j === firstMin);
+  };
+  // best[j]: the best way to print lanes 0..j-1.
+  const best = [{ pages: 0, minScale: 1, prev: -1 }];
+  for (let j = 1; j <= n; j++) {
+    best[j] = null;
+    for (let i = 0; i < j; i++) {
+      if (!best[i] || !allowed(i, j)) continue;
+      const { top, bottom } = span(i, j);
+      const cand = { pages: best[i].pages + 1, minScale: Math.min(best[i].minScale, printScale(bottom - top, pageH)), prev: i };
+      const cur = best[j];
+      if (!cur || cand.pages < cur.pages || (cand.pages === cur.pages && cand.minScale > cur.minScale)) best[j] = cand;
+    }
+  }
+  const pages = [];
+  for (let j = n; j > 0; j = best[j].prev) {
+    const i = best[j].prev;
+    const { top, bottom } = span(i, j);
+    pages.unshift({ top, bottom, lanes: lanes.slice(i, j).map((l) => l.id), scale: printScale(bottom - top, pageH) });
+  }
+  return pages;
+}
+
 // `frozen`: lane geometry to reuse instead of recomputing (used while dragging
 // so lanes don't jump around under the pointer).
 // `floating`: {id, x, y} absolute position of a box being dragged.
