@@ -303,6 +303,22 @@ def test_print_tall_chart_on_several_pages(page: Page, live_server):
     pdf = page.pdf(print_background=True, prefer_css_page_size=True)
     assert len(re.findall(rb"/Type\s*/Page(?!s)", pdf)) == 2
 
+    # The view page draws the chart on screen and again for printing. Each copy has
+    # ids of its own, so every printed page's clip and arrowheads point at itself.
+    page.emulate_media(media="screen")
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".status")).to_have_text("Saved")
+    page.get_by_role("button", name="Links").click()
+    view_link = page.get_by_label("View link").input_value()
+    page.get_by_role("button", name="Done").click()
+    page.goto(view_link)
+    page.evaluate("window.print = () => {}")
+    page.get_by_role("button", name="Print").click()
+    expect(page.locator(".view-sheet .print-page")).to_have_count(2)
+    expect(page.locator("#print-sheet .print-page")).to_have_count(2)
+    ids = page.evaluate("[...document.querySelectorAll('[id]')].map((e) => e.id)")
+    assert len(ids) == len(set(ids)), "no id is used twice"
+
 
 def test_cards_wrap_at_page_edge(page: Page, live_server):
     chart_id = create_character(page, live_server)

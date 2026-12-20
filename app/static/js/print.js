@@ -9,7 +9,10 @@ import { createSvg, drawChart } from "./canvas.js";
 import { characterSummary } from "./palette.js";
 
 
-export function buildPrintSheet(sheet, chartRecord) {
+// `idPrefix` starts the ids of each page's arrowheads and clip. A page that
+// shows a copy on screen as well (the view page) gives that copy another one,
+// or the printed copy's references would point at the on-screen one.
+export function buildPrintSheet(sheet, chartRecord, { idPrefix = "pr" } = {}) {
   const chart = chartRecord.data;
   const layout = layoutChart(chart);
   const bounds = layoutBounds(layout);
@@ -24,7 +27,7 @@ export function buildPrintSheet(sheet, chartRecord) {
   // run past the bottom. Notes make the chart area shorter, and repeat on every
   // page since their space is set aside anyway.
   sheet.replaceChildren(...pages.map((page, i) => {
-    const prefix = i === 0 ? "pr" : `pr${i + 1}`;
+    const prefix = i === 0 ? idPrefix : `${idPrefix}${i + 1}`;
     const svg = createSvg(prefix);
     const vb = fitViewBox({ ...bounds, y: page.top, h: page.bottom - page.top }, printAspect(chart),
       { padding: PRINT_PAD, minWidth: PAGE_W + 2 * PRINT_PAD });
