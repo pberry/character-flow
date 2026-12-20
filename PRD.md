@@ -272,6 +272,7 @@ Tracked as GitHub issues:
 - [#45](https://github.com/pberry/character-flow/issues/45) Print tall charts across several pages, breaking between lanes (done, unreleased)
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
+- [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait canvas that prints at full size
 
 ## Constraints
 
