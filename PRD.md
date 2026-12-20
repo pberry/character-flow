@@ -150,13 +150,18 @@ build a one-page, character-specific combat flowchart and print it to keep at th
   server reread every chart on each request.
 
 ### Printing
-- The browser's Print button produces one letter page with a character summary header. Use
+- The browser's Print button produces letter pages with a character summary header, usually just one. Use
   "Save as PDF" in the print dialog to get a PDF.
 - Each chart has a print orientation, landscape (the default) or portrait, saved with the chart. Portrait keeps
   the canvas width, so it prints at about 75% of the landscape scale on a page about 1.8x as tall. The editor's
   page-bottom guide follows the orientation.
 - Charts that fit the page print at a fixed scale, so 14px box text prints at about 9pt. Taller charts are scaled
-  down to fit on one page rather than spilling onto a second.
+  down to fit on one page, as long as that keeps at least 70% of that scale.
+- Charts taller than that print on several pages, split between lanes (a lane is never cut in two): as few pages
+  as possible, then the split whose smallest page prints largest. A page may still shrink to 70%; a single lane
+  too tall for that gets a page of its own and shrinks to fit. Every page has the character header and the notes.
+  The tracker column prints only on page 1, so page 1 holds every lane alongside it. Arrows and group brackets
+  that cross a page break are cut at the break. The editor draws a line where each printed page ends.
 - Colors print, because `print-color-adjust: exact` is set.
 - The character's notes print in a strip under the chart (up to four lines). The chart area gives up that height
   only when there are notes, and the editor's page-bottom guide moves up to match.
@@ -230,6 +235,7 @@ build a one-page, character-specific combat flowchart and print it to keep at th
 | 2026-11-09 | Fix files by listing every import problem and copying them for the chatbot, not with a validator service | Owner's call. It reuses the browser checks, keeping the 2026-10-31 decision of no server-side validation, and the player is already in the chat with the assistant that made the file |
 | 2026-11-09 | robots.txt unchanged; the sitemap lists `/chart-format.md` | Anything not disallowed is already crawlable, and robots.txt can't list allowed URLs. A test fails if the AI files are ever disallowed. `llms.txt` is found at its well-known path, and the schema is linked from every file |
 | 2026-10-31 | Imports are validated strictly in the browser, not on the server | `normalizeChart` is forgiving by design, but it crashes on some bad data and silently drops other content, which is wrong for a backup: a player must find out the file is damaged, not lose boxes unnoticed. The API has always accepted any object and can only be used to spoil a caller's own new chart, so a server copy of the rules would be a second thing to keep in step with no safety gained |
+| 2026-12-08 | Tall charts print on several pages, split between lanes, once one page would print below 70% scale | A player's seven-lane chart printed at 31% (about 3pt text) in landscape and 58% of the smaller portrait page; its boxes alone cover more than a page, so no rearranging could fit it. Shrinking onto one page was right for slightly-too-tall charts, so they still do. Whole lanes per page keep each part of a turn readable in one place. Notes repeat on each page because their strip is set aside on every page anyway. Supersedes "scaled down rather than spilling onto a second" |
 
 ## Roadmap
 
@@ -263,6 +269,9 @@ Tracked as GitHub issues:
 - [#7](https://github.com/pberry/character-flow/issues/7) Keep lane headers visible when panning
 - [#8](https://github.com/pberry/character-flow/issues/8) Touch support
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
+- [#45](https://github.com/pberry/character-flow/issues/45) Print tall charts across several pages, breaking between lanes (done, unreleased)
+- [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
+- [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
 
 ## Constraints
 

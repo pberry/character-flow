@@ -42,7 +42,8 @@ export function showView(container, record, { onCopy }) {
       sheet,
     ),
   );
-  buildPrintSheet(sheet, record);
+  // Its own ids, apart from the print copy's in #print-sheet.
+  buildPrintSheet(sheet, record, { idPrefix: "vw" });
 
   function onBeforePrint() {
     buildPrintSheet(document.getElementById("print-sheet"), record);

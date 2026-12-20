@@ -267,6 +267,59 @@ def test_print_portrait(page: Page, live_server):
     assert (round(width), round(height)) == (792, 612), "letter landscape"
 
 
+def test_print_tall_chart_on_several_pages(page: Page, live_server):
+    # A made-up chart over three landscape pages tall (tests/js/fixtures/tall-landscape.json).
+    content = open(os.path.join(os.path.dirname(__file__), "..", "js", "fixtures", "tall-landscape.json"), "rb").read()
+    import_file(page, live_server, "tall-landscape.json", content)
+    page.get_by_role("button", name="Done").click()
+    expect(page.locator(".chart-name")).to_have_text("Tall landscape chart")
+
+    # The editor marks where each printed page ends, in place of the page-bottom line.
+    expect(page.locator(".page-bottom")).to_have_count(0)
+    expect(page.locator(".page-break-label")).to_have_text(["End of printed page 1 of 3", "End of printed page 2 of 3"])
+
+    # Each page has the header, its own lanes, and the notes.
+    page.evaluate("window.print = () => {}")
+    page.get_by_role("button", name="Print").click()
+    pages = page.locator("#print-sheet .print-page")
+    expect(pages).to_have_count(3)
+    expect(pages.locator(".print-title")).to_have_text(
+        [f"Tall landscape chart · page {n} of 3" for n in (1, 2, 3)])
+    expect(pages.locator(".print-notes")).to_have_count(3)
+    page.emulate_media(media="print")
+    for i in range(3):
+        svg = pages.nth(i).locator(".chart-svg").bounding_box()
+        assert abs(svg["height"] - 6 * 96) < 2
+    pdf = page.pdf(print_background=True, prefer_css_page_size=True)
+    assert len(re.findall(rb"/Type\s*/Page(?!s)", pdf)) == 3
+
+    # Portrait fits it on two pages.
+    page.emulate_media(media="screen")
+    page.get_by_role("button", name="Portrait").click()
+    expect(page.locator(".page-break-label")).to_have_text(["End of printed page 1 of 2"])
+    page.get_by_role("button", name="Print").click()
+    expect(page.locator("#print-sheet .print-page")).to_have_count(2)
+    page.emulate_media(media="print")
+    pdf = page.pdf(print_background=True, prefer_css_page_size=True)
+    assert len(re.findall(rb"/Type\s*/Page(?!s)", pdf)) == 2
+
+    # The view page draws the chart on screen and again for printing. Each copy has
+    # ids of its own, so every printed page's clip and arrowheads point at itself.
+    page.emulate_media(media="screen")
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".status")).to_have_text("Saved")
+    page.get_by_role("button", name="Links").click()
+    view_link = page.get_by_label("View link").input_value()
+    page.get_by_role("button", name="Done").click()
+    page.goto(view_link)
+    page.evaluate("window.print = () => {}")
+    page.get_by_role("button", name="Print").click()
+    expect(page.locator(".view-sheet .print-page")).to_have_count(2)
+    expect(page.locator("#print-sheet .print-page")).to_have_count(2)
+    ids = page.evaluate("[...document.querySelectorAll('[id]')].map((e) => e.id)")
+    assert len(ids) == len(set(ids)), "no id is used twice"
+
+
 def test_cards_wrap_at_page_edge(page: Page, live_server):
     chart_id = create_character(page, live_server)
 

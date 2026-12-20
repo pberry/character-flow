@@ -5,7 +5,7 @@ import {
   SIDES, anchor, boxAt, edgePoints, nearestSide, pathD,
   polylineMidpoint, routePoints, suggestEdges,
 } from "./geometry.js";
-import { HEADER_BADGES, HEADER_W, SLOT_GAP_X, boxMaxRight, endOfLane, findSlot, layoutBounds, layoutChart, laneAt } from "./layout.js";
+import { HEADER_BADGES, HEADER_W, SLOT_GAP_X, boxMaxRight, endOfLane, findSlot, layoutBounds, layoutChart, laneAt, printPages } from "./layout.js";
 import * as M from "./model.js";
 import { BADGE_FONT, LINE_H, addBadge, badgePathD, badgeType, layoutBadges, removeBadge, setBadgeColor, updateBadge } from "./badges.js";
 import { shapePathD, textArea } from "./shapes.js";
@@ -102,13 +102,26 @@ function drawLanes(layout, { selection, dropLane, interactive }) {
     const x = layout.contentW;
     const pageH = layout.pageH;
     g.append(s("line", { class: "page-edge", x1: x, y1: 0, x2: x, y2: Math.max(layout.height, pageH) }));
-    const over = layout.height > pageH;
-    const label = over ? "Bottom of the printed page — the chart will print smaller" : "Bottom of the printed page";
-    g.append(
-      s("line", { class: `page-bottom${over ? " over" : ""}`, x1: layout.left, y1: pageH, x2: x, y2: pageH }),
-      s("text", { class: `page-bottom-label${over ? " over" : ""}`, x: x - 6, y: pageH - 6, "text-anchor": "end" },
-        layout.notes ? `${label} (notes print below)` : label),
-    );
+    // Too tall to print readably on one page: it splits between lanes, so mark
+    // where each page ends in place of the page-bottom line.
+    const pages = printPages(layout);
+    if (pages.length > 1) {
+      pages.slice(0, -1).forEach((page, i) => {
+        g.append(
+          s("line", { class: "page-break", x1: layout.left, y1: page.bottom, x2: x, y2: page.bottom }),
+          s("text", { class: "page-break-label", x: x - 6, y: page.bottom - 6, "text-anchor": "end" },
+            `End of printed page ${i + 1} of ${pages.length}`),
+        );
+      });
+    } else {
+      const over = layout.height > pageH;
+      const label = over ? "Bottom of the printed page — the chart will print smaller" : "Bottom of the printed page";
+      g.append(
+        s("line", { class: `page-bottom${over ? " over" : ""}`, x1: layout.left, y1: pageH, x2: x, y2: pageH }),
+        s("text", { class: `page-bottom-label${over ? " over" : ""}`, x: x - 6, y: pageH - 6, "text-anchor": "end" },
+          layout.notes ? `${label} (notes print below)` : label),
+      );
+    }
     const y = layout.lanesHeight + 10;
     g.append(
       s(
