@@ -437,6 +437,7 @@ Project layout:
 | `Dockerfile`, `compose.yaml` | Container image (gunicorn, Litestream, non-root), the app service, and the backup service |
 | `docker-entrypoint.sh`, `gunicorn.conf.py`, `litestream.yml` | Container startup, gunicorn settings, Litestream replica |
 | `fly.toml` | Fly.io app, volume, health check, and machine size |
+| `docs/agents/` | Settings for the agent skills: issue tracker, triage labels, and where domain docs live |
 | `.github/workflows/` | CI (`ci.yml`), tag-triggered deploys (`deploy.yml`), and the monthly Litestream release check (`litestream.yml`) |
 
 The frontend is plain ES modules + SVG with no build step, in `app/static/`:

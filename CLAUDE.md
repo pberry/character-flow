@@ -23,3 +23,17 @@ Before tagging a release, check all three documents against what shipped.
 - Boring technology: Flask, sqlite3, vanilla ES modules, and SVG. No frontend build step.
 - Docker serves on host port 5050 (`compose.yaml`). Confirm any new port is free before using it.
 - `Meren abilities.pdf` is a local reference mock-up and is never committed.
+
+## Agent skills
+
+### Issue tracker
+
+GitHub Issues on `pberry/character-flow`, through the `gh` CLI. See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repo root, plus the PRD decisions log until ADRs arrive. See `docs/agents/domain.md`.
