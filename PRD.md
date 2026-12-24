@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.9.0**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.10.0**.
 
 ## Problem
 
@@ -274,17 +274,19 @@ Shipped in v1.8.0, from player feedback: tick circles on boxes ([#41](https://gi
 
 Shipped in v1.9.0: editing a chart with an AI chatbot ([#42](https://github.com/pberry/character-flow/issues/42)).
 
+Shipped in v1.10.0, to make charts readable at the table: tall charts print on several pages
+([#45](https://github.com/pberry/character-flow/issues/45)), and portrait prints at full size with its own page edge
+([#49](https://github.com/pberry/character-flow/issues/49)). The column left of the lanes is now called the tracker column
+everywhere ([#51](https://github.com/pberry/character-flow/issues/51)).
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
 - [#7](https://github.com/pberry/character-flow/issues/7) Keep lane headers visible when panning
 - [#8](https://github.com/pberry/character-flow/issues/8) Touch support
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
-- [#45](https://github.com/pberry/character-flow/issues/45) Print tall charts across several pages, breaking between lanes (done, unreleased)
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
-- [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait page edge that prints at full size (done, unreleased)
-- [#51](https://github.com/pberry/character-flow/issues/51) Call the side column "tracker column" everywhere players see it (done, unreleased)
 
 ## Constraints
 

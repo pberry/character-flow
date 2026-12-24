@@ -5,6 +5,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-24
+
 ### Added
 - **Tall charts print on several pages.** A chart that would print below 70% scale on one page now splits between
   lanes onto as few pages as keep it readable, each with the character header and notes. The tracker column prints
@@ -24,6 +26,7 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 - The home page video shows the current editor.
 - Litestream, which backs up the hosted database, is updated from 0.5.17 to 0.5.21
   ([#44](https://github.com/pberry/character-flow/issues/44)).
+- The Docker image runs Python 3.15 instead of 3.14.
 
 ## [1.9.0] - 2026-11-09
 
