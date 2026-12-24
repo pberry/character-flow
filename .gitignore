@@ -2,12 +2,26 @@
 __pycache__/
 *.pyc
 .pytest_cache/
-*.db
+node_modules/
 .DS_Store
+
+# Databases, and the files SQLite keeps beside an open one
+*.db
+*.db-wal
+*.db-shm
+*.db-journal
+
+# Secrets and personal settings
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
 
 # Reference mock-up, kept out of the repo
 Meren abilities.pdf
 
 # Database snapshots from the backup service
 backups/
+
+# Playwright output
 test-results/
