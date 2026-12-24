@@ -219,7 +219,7 @@ test("normalizeChart keeps valid badges and drops the rest", () => {
   assert.deepEqual(c.boxes[1].badges, [{ type: "cost", text: "1 FP" }]);
 });
 
-test("turning on the side column pulls boxes past the narrower page back in", () => {
+test("turning on the tracker column pulls boxes past the narrower page back in", () => {
   const c = newChart();
   assert.equal(c.sidebar, null);
   const far = addBox(c, { x: 820, w: 160 });
@@ -236,7 +236,7 @@ test("turning on the side column pulls boxes past the narrower page back in", ()
   assert.equal(c.sidebar, null);
 });
 
-test("normalizeChart keeps a valid side column and pulls boxes onto the narrower page", () => {
+test("normalizeChart keeps a valid tracker column and pulls boxes onto the narrower page", () => {
   const c = normalizeChart({
     lanes: defaultLanes(),
     boxes: [{ id: "b1", lane: "l1", x: 800, y: 10, w: 160, h: 70 }],
@@ -259,7 +259,7 @@ test("loading a wide portrait chart moves nothing", () => {
   assert.deepEqual(xs(normalizeChart(portraitChart([20, 2000]))), [20, 820]);
 });
 
-test("adding the side column in portrait goes wide instead of stacking boxes", () => {
+test("adding the tracker column in portrait goes wide instead of stacking boxes", () => {
   const c = portraitChart([20, 220, 420]);
   assert.equal(boxMaxRight(c), 700);
   setSidebar(c, true);

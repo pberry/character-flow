@@ -39,7 +39,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 - Asks for the character's name, class, and level; ability scores; weapons; spells; features; and free-form notes.
 - **Free text throughout.** The only computation is ability modifiers, `floor((score - 10) / 2)`.
 - Ability names can be edited (system-agnostic). The defaults are STR, DEX, CON, INT, WIS, and CHA.
-- Answers feed **only the sidebar palette**. The canvas starts empty, and re-editing the character never changes
+- Answers feed **only the palette**. The canvas starts empty, and re-editing the character never changes
   boxes already on the canvas.
 - Can be reopened at any time with "Edit character".
 
@@ -74,7 +74,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 - **Groups** draw a bracket (open on the left) or outline around related boxes, with an optional label. Build one
   by Shift-clicking boxes and choosing "Group". The line is computed from its boxes, so it follows them.
 
-### Side column
+### Tracker column
 - An optional **tracker column** left of the lanes holds what isn't part of the turn: gear, resource pools, healing,
   and conditions. It starts with those four sections, which can be renamed, reordered, added, and deleted.
 - **Items stack automatically** in their section (no hand placement). An item has text, up to 20 **tick circles**
@@ -251,7 +251,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 ## Roadmap
 
 Shipped from the mock-up: box shapes and flag lane headers ([#3](https://github.com/pberry/character-flow/issues/3), v0.5.0);
-badges on boxes ([#2](https://github.com/pberry/character-flow/issues/2), v0.6.0); tracker side column
+badges on boxes ([#2](https://github.com/pberry/character-flow/issues/2), v0.6.0); tracker column
 ([#1](https://github.com/pberry/character-flow/issues/1), v0.7.0); grouping brackets
 ([#4](https://github.com/pberry/character-flow/issues/4), v0.8.0). Those were all the items from the player's
 Lucidchart mock-up of Meren (a Wood Elf Monk, Warrior of the Elements, level 3), which is kept out of the repo.
@@ -284,7 +284,7 @@ Tracked as GitHub issues:
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
 - [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait page edge that prints at full size (done, unreleased)
-- [#51](https://github.com/pberry/character-flow/issues/51) Call the side column "tracker column" everywhere players see it
+- [#51](https://github.com/pberry/character-flow/issues/51) Call the side column "tracker column" everywhere players see it (done, unreleased)
 
 ## Constraints
 

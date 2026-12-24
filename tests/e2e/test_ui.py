@@ -322,7 +322,7 @@ def test_portrait_page_edge(page: Page, live_server):
     # The tracker column needs more room than that, so the chart goes wide again.
     placed = [b["x"] for b in boxes()]
     page.keyboard.press("Escape")
-    page.get_by_role("button", name="Add side column").click()
+    page.get_by_role("button", name="Add tracker column").click()
     expect(label).to_have_text("Portrait page edge: 2 boxes past it, so this prints smaller")
     assert [b["x"] for b in boxes()] == placed
 
@@ -648,7 +648,7 @@ def test_lane_header_badges(page: Page, live_server):
     expect(page.locator('#print-sheet [data-lane="l1"] .badge')).to_have_count(2)
 
 
-def test_side_column(page: Page, live_server):
+def test_tracker_column(page: Page, live_server):
     chart_id = create_character(page, live_server)
     answers = []
     page.on("dialog", lambda d: d.accept(answers.pop(0)) if answers else d.accept())
@@ -660,10 +660,10 @@ def test_side_column(page: Page, live_server):
     page.keyboard.press("Escape")
 
     expect(page.locator("[data-section]")).to_have_count(0)
-    page.get_by_role("button", name="Add side column").click()
+    page.get_by_role("button", name="Add tracker column").click()
     expect(page.locator("[data-section]")).to_have_count(4)
     expect(page.locator(".section-name")).to_have_text(["Gear", "Resources", "Healing", "Conditions"])
-    expect(page.get_by_role("button", name="Add side column")).to_have_count(0)
+    expect(page.get_by_role("button", name="Add tracker column")).to_have_count(0)
     # With nothing selected, the toolbar doesn't show a stray "null" for the hidden button.
     page.keyboard.press("Escape")
     expect(page.locator(".toolbar")).not_to_contain_text("null")
@@ -726,7 +726,7 @@ def test_side_column(page: Page, live_server):
 
     # Removing the column (confirmed) gives the lanes their width back.
     page.locator("#app .side-band").click(position={"x": 100, "y": 5})
-    page.get_by_role("button", name="Remove side column").click()
+    page.get_by_role("button", name="Remove tracker column").click()
     expect(page.locator("#app [data-section]")).to_have_count(0)
     page.get_by_role("button", name="Save").click()
     expect(page.locator(".status")).to_have_text("Saved")

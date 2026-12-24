@@ -127,7 +127,7 @@ test("badges sticking out past the page edge widen the layout", () => {
   assert.ok(layoutChart(chart).width > PAGE_W);
 });
 
-test("a side column narrows the lanes but keeps the page width", () => {
+test("a tracker column narrows the lanes but keeps the page width", () => {
   const chart = newChart();
   setSidebar(chart, true);
   const l = layoutChart(chart);
@@ -145,7 +145,7 @@ test("a side column narrows the lanes but keeps the page width", () => {
   assert.equal(ys.filter((y) => y === ys[0]).length, 4);
 });
 
-test("a tall side column makes the layout taller than the lanes", () => {
+test("a tall tracker column makes the layout taller than the lanes", () => {
   const chart = newChart();
   setSidebar(chart, true);
   for (let i = 0; i < 40; i++) addItem(chart, { sectionId: "s1", text: `Item ${i}` });

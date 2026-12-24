@@ -297,9 +297,9 @@ export function showEditor(container, chartRecord) {
       );
     } else if (selection?.type === "sidebar") {
       items.push(
-        h("span", { class: "label" }, "Side column"),
+        h("span", { class: "label" }, "Tracker column"),
         h("button", { class: "btn", onclick: () => canvas.addSection() }, "Add section"),
-        h("button", { class: "btn danger", onclick: () => canvas.setSidebar(false) }, "Remove side column"),
+        h("button", { class: "btn danger", onclick: () => canvas.setSidebar(false) }, "Remove tracker column"),
         h("span", { class: "hint" }, "Click a section heading to add items to it. Gear, resources, healing, conditions — anything that isn't part of the turn."),
       );
     } else if (selection?.type === "edge") {
@@ -309,7 +309,7 @@ export function showEditor(container, chartRecord) {
       );
     } else {
       items.push(
-        chart.sidebar ? null : h("button", { class: "btn", onclick: () => canvas.setSidebar(true) }, "Add side column"),
+        chart.sidebar ? null : h("button", { class: "btn", onclick: () => canvas.setSidebar(true) }, "Add tracker column"),
         h("span", { class: "hint" },
           "Click a lane header to edit it or fill it from the palette · drag cards into a lane · double-click a lane for a blank box · drag from a box's side dots to connect"),
       );

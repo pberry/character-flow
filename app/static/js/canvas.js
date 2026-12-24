@@ -170,7 +170,7 @@ function drawGroups(chart, boxes, { selection, interactive }) {
   return g;
 }
 
-// The tracker side column: section headings over auto-stacked items.
+// The tracker column: section headings over auto-stacked items.
 function drawSidebar(layout, { selection, interactive }) {
   const side = layout.sidebar;
   const g = s("g", { class: "sidebar" });
@@ -405,7 +405,7 @@ export class Canvas {
       if (n && !window.confirm(`Delete section "${section.name}" and its ${n} item${n === 1 ? "" : "s"}?`)) return;
       T.deleteSection(this.chart, sel.id);
     } else if (sel.type === "sidebar") {
-      if (T.allItems(this.chart).length && !window.confirm("Remove the side column and everything in it?")) return;
+      if (T.allItems(this.chart).length && !window.confirm("Remove the tracker column and everything in it?")) return;
       M.setSidebar(this.chart, false);
     }
     else if (sel.type === "lane") {
@@ -567,7 +567,7 @@ export class Canvas {
     this.changed();
   }
 
-  // ---- tracker side column ----------------------------------------------
+  // ---- tracker column ----------------------------------------------
 
   setSidebar(on) {
     if (!on) {

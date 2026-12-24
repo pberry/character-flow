@@ -130,7 +130,7 @@ export function pullOntoPage(chart) {
   }
 }
 
-// Turn the tracker side column on or off. Turning it on narrows the lanes.
+// Turn the tracker column on or off. Turning it on narrows the lanes.
 export function setSidebar(chart, on) {
   if (on) {
     enableSidebar(chart);

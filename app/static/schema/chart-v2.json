@@ -63,7 +63,7 @@
       "properties": {
         "id": { "type": "string", "pattern": "^b[0-9]+$" },
         "lane": { "type": "string", "description": "The id of the lane the box is in." },
-        "x": { "type": "number", "minimum": 20, "description": "Left edge. x + w must be at most 980 (780 with a side column)." },
+        "x": { "type": "number", "minimum": 20, "description": "Left edge. x + w must be at most 980 in landscape (780 with a tracker column). In portrait, keep it to 700 (500 with a tracker column) or the chart prints smaller." },
         "y": { "type": "number", "minimum": 10, "description": "Top edge, measured from the top of the box's lane." },
         "w": { "type": "number", "minimum": 60, "maximum": 960 },
         "h": { "type": "number", "minimum": 30 },
@@ -140,7 +140,7 @@
         "lanes": { "type": "array", "minItems": 1, "items": { "$ref": "#/$defs/lane" } },
         "boxes": { "type": "array", "items": { "$ref": "#/$defs/box" } },
         "edges": { "type": "array", "items": { "$ref": "#/$defs/edge" } },
-        "sidebar": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/sidebar" }], "description": "null when there is no side column." },
+        "sidebar": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/sidebar" }], "description": "null when there is no tracker column." },
         "groups": { "type": "array", "items": { "$ref": "#/$defs/group" } },
         "orientation": { "enum": ["landscape", "portrait"] }
       }
