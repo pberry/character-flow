@@ -1,3 +1,4 @@
+import re
 import sys
 from pathlib import Path
 
@@ -10,8 +11,12 @@ from check_litestream import DOCKERFILE, main, newer_version, pinned_version  # 
 PINNED = pinned_version(DOCKERFILE.read_text())
 
 
-def test_reads_pinned_version_from_dockerfile():
-    assert PINNED == "0.5.17"
+def test_reads_pinned_version():
+    assert pinned_version("FROM x\nARG LITESTREAM_VERSION=1.2.3\nARG OTHER=4\n") == "1.2.3"
+
+
+def test_dockerfile_pins_a_release():
+    assert re.fullmatch(r"\d+\.\d+\.\d+", PINNED)
 
 
 def test_missing_version_arg_is_an_error():
