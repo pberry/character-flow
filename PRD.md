@@ -135,6 +135,8 @@ build a character-specific combat flowchart and print it to keep at the table.
 
 ### Static pages
 - Hand-written HTML pages (starting with an FAQ) share the app's styles, header, and footer.
+- A release notes page (`/release-notes`) describes, in plain words, the releases that gave players something new,
+  newest first. Everything else is left to `CHANGELOG.md`, which it links to on GitHub.
 - Adding a page means adding one file; there is no CMS or in-app editing.
 - Every public page (home, FAQ, other static pages) has a title, a search description under about 155
   characters, a canonical URL, and Open Graph tags with a 1200×630 preview image, so links unfurl well in Slack,
@@ -247,6 +249,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-24 | Adding the tracker column in portrait makes the chart wide if its boxes no longer fit | Pulling boxes back to the narrower edge would stack them on top of each other |
 | 2026-12-24 | One smallest printed text size, about 6pt, before a chart splits onto more pages, in every mode | The 70% limit is relative, so wide portrait could have printed at about 4.7pt, against the readability goal |
 | 2026-12-24 | "Tracker column" is the one name for the column left of the lanes; the file format keeps its `sidebar` field ([#51](https://github.com/pberry/character-flow/issues/51)) | The app and docs used three names for it. Renaming the field would stop older files importing |
+| 2026-12-24 | Release notes are a hand-written static page covering feature releases, not generated from the changelog and not limited to semver majors | Owner's request for a public page. The changelog is written for developers and lists everything; players want the highlights. By semver only 1.0.0 is a major release, so "major" here means it gave players something new. A test checks each version and date against the changelog |
 
 ## Roadmap
 
