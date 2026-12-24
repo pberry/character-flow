@@ -64,7 +64,7 @@ export const pastPortraitEdge = (chart, boxes = chart.boxes) =>
 export const isWidePortrait = (chart) => orientation(chart) === "portrait" && pastPortraitEdge(chart) > 0;
 const isNarrow = (chart, wide) => orientation(chart) === "portrait" && !wide;
 
-// A tracker side column takes its width from the lanes, so the page (and the
+// A tracker column takes its width from the lanes, so the page (and the
 // print scale) stays the same.
 export const contentWidth = (chart, wide = isWidePortrait(chart)) =>
   (isNarrow(chart, wide) ? PORTRAIT_CONTENT_W : CONTENT_W) - sideWidth(chart);
@@ -102,7 +102,7 @@ const printScale = (h, pageH) => Math.min(1, pageH / h);
 // Split a layout into printed pages of whole lanes, top to bottom: as few pages
 // as possible, then the largest smallest scale. A page may run past `pageH`
 // (it prints smaller) as long as it keeps `minScale`, unless it holds a
-// single lane that is taller than that on its own. The side column prints only
+// single lane that is taller than that on its own. The tracker column prints only
 // on page 1, so page 1 holds every lane the column reaches.
 // Returns [{ top, bottom, lanes: [lane ids], scale }]; one page covering the
 // whole layout when it fits.
@@ -113,7 +113,7 @@ export function printPages(layout) {
   if (!n) return [{ top: 0, bottom: layout.height, lanes: [], scale: printScale(layout.height, pageH) }];
   const sideH = layout.sidebar?.height || 0;
   const laneEnd = (j) => lanes[j - 1].top + lanes[j - 1].height;
-  // Page 1 must end at or after the side column's bottom.
+  // Page 1 must end at or after the tracker column's bottom.
   let firstMin = 1;
   while (firstMin < n && laneEnd(firstMin) < sideH) firstMin++;
   const span = (i, j) => {

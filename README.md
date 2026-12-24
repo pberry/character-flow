@@ -221,8 +221,8 @@ Back up that file to back up your work.
 | Color / shape / delete | Select a box, use the toolbar at the top |
 | Tick circles on a box | Select a box and type a number (up to 20) in "Tick circles" in the toolbar, then press Enter. Clear it or type 0 to remove them |
 | Nudge | Select one or more boxes and press the arrow keys to move them 10px (Shift+arrow: 50px). Boxes stay in their lane; drag to change lanes |
-| Add the side column | With nothing selected, click "Add side column" in the toolbar |
-| Add a tracker item | Click a side-column section heading, then "Add item" (or select an item and "Add item below"); type its text |
+| Add the tracker column | With nothing selected, click "Add tracker column" in the toolbar |
+| Add a tracker item | Click a tracker-column section heading, then "Add item" (or select an item and "Add item below"); type its text |
 | Edit a tracker item | Double-click it (or select it and press Enter). The toolbar sets its color, tick circles, badges, and order, and deletes it |
 | Select several boxes | Shift-click boxes (Shift-click a selected box to drop it) |
 | Group boxes | Select one or more boxes, click "Group" in the toolbar |
@@ -304,7 +304,7 @@ the left, as in the Meren mock-up; an **outline** is a closed rounded rectangle.
 centered on its top edge. The line is worked out from the boxes each time, so it follows them when they move, even
 across lanes. Deleting a box takes it out of its groups, and a group with no boxes left disappears.
 
-## Side column
+## Tracker column
 
 A chart can have a tracker column left of the lanes for things that aren't part of the turn: gear, resource pools
 like Focus or Luck Points, potions, and conditions. It starts with Gear, Resources, Healing, and Conditions sections,
@@ -389,9 +389,9 @@ reused for `CHARFLOW_STATS_TTL` seconds.
   Raise `CHARFLOW_CREATE_LIMIT` if a busy table hits it.
 - Arrows take simple right-angle routes and don't steer around boxes in their way; nudge boxes or pick other sides.
 - Lane headers are part of the canvas, so they scroll out of view if you pan far to the right.
-- Side-column item heights are estimated from the text, so unusual text (many wide capitals) can be clipped; add a
+- Tracker-column item heights are estimated from the text, so unusual text (many wide capitals) can be clipped; add a
   line break or shorten it.
-- Side-column items can be reordered within their section but not dragged to another section.
+- Tracker-column items can be reordered within their section but not dragged to another section.
 - A portrait chart with boxes past the portrait page edge prints smaller until they're moved inside it.
 - Printed notes stop after four lines (about 600 characters); keep the table-critical ones first.
 
@@ -455,7 +455,7 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/shapes.js` | Pure box-shape outlines, text areas, and where arrows meet each outline |
 | `js/badges.js` | Pure badge types, sizes, text wrapping, and corner placement |
 | `js/groups.js` | Pure groups: membership, bracket and outline paths around boxes |
-| `js/sidebar.js` | Pure tracker side column: sections, items, tick circles, and stacking layout |
+| `js/sidebar.js` | Pure tracker column: sections, items, tick circles, and stacking layout |
 | `js/ticks.js` | Pure tick circles: count limits, and where a box's circles go inside its outline |
 | `js/model.js` | Pure chart operations (boxes, edges, ids, palette, ability modifiers) |
 | `js/colors.js` | The color swatches and color validation |

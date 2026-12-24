@@ -81,7 +81,7 @@ export function renderIntro(container, chartRecord, { onSave, onCancel }) {
     "form",
     { class: "page intro" },
     h("h1", {}, "Tell me about your character"),
-    h("p", { class: "lead" }, "These answers become cards in the sidebar of your flowchart. You can come back and change them any time."),
+    h("p", { class: "lead" }, "These answers become cards beside your flowchart. You can come back and change them any time."),
     h(
       "section",
       { class: "panel" },

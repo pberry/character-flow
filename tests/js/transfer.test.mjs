@@ -140,7 +140,7 @@ const BREAKAGE = {
   "a weapon that isn't an object": (d) => { d.character.weapons = [null]; },
   "a spell with a numeric name": (d) => { d.character.spells = [{ name: 3 }]; },
   "an ability with no name": (d) => { d.character.abilities[0].name = null; },
-  "a side column that isn't an object": (d) => { d.sidebar = "gear"; },
+  "a tracker column that isn't an object": (d) => { d.sidebar = "gear"; },
   "groups that aren't a list": (d) => { d.groups = {}; },
 };
 

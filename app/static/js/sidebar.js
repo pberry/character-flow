@@ -1,4 +1,4 @@
-// The tracker side column: sections of items (gear, resources, healing,
+// The tracker column: sections of items (gear, resources, healing,
 // conditions) stacked automatically left of the lanes. An item has text, an
 // optional count printed as tick circles to mark in pencil, badges, and an
 // optional color (white when unset).

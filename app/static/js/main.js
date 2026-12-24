@@ -197,7 +197,7 @@ function showHome() {
             " Name, class, level, ability scores, weapons, spells, and features, all as free text. Your answers become a palette of cards."),
           h("li", {}, h("b", {}, "Lay out your turn."),
             " Drag cards into swim lanes (start of turn, attack, bonus actions, reactions, and anything else) and connect them with arrows. "
-            + "Add shapes, colors, badges for costs and durations, and a side column for resources and conditions."),
+            + "Add shapes, colors, badges for costs and durations, and a tracker column for resources and conditions."),
           h("li", {}, h("b", {}, "Print one page."),
             " The chart prints on a single letter sheet, landscape or portrait, in color, with your character summary and notes."),
         ),

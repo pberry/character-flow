@@ -118,7 +118,7 @@ Suggested box colors: yellow `#fde68a`, orange `#fed7aa`, red `#fecaca`, pink `#
 
 ### badges
 
-Small labels on a box's, lane's or side-column item's corners:
+Small labels on a box's, lane's or tracker-column item's corners:
 
 ```json
 { "type": "cost", "text": "1 FP" }
@@ -137,9 +137,9 @@ A bracket or outline drawn around related boxes, such as effects that last while
 
 `style` is `bracket` or `outline`. A group needs at least one box.
 
-### sidebar: the tracker side column
+### sidebar: the tracker column
 
-`null` when there's no side column. Otherwise it holds sections (id prefix `s`) of items (id prefix `t`), such as
+`null` when there's no tracker column. Otherwise it holds sections (id prefix `s`) of items (id prefix `t`), such as
 gear, resources, healing and conditions:
 
 ```json

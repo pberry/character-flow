@@ -17,8 +17,11 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   moves a box: a chart with boxes past the portrait edge still prints smaller, as before, and the editor shows where
   the edge is and how many boxes are past it. Existing portrait charts whose boxes all fit now print larger
   ([#49](https://github.com/pberry/character-flow/issues/49)).
-- Adding the side column to a portrait chart no longer moves boxes that fit the landscape page.
+- Adding the tracker column to a portrait chart no longer moves boxes that fit the landscape page.
 - The chart format guide gives AI assistants the box limits for portrait.
+- The column left of the lanes is now called the **tracker column** everywhere. The app used to call it the side column.
+  Chart files don't change ([#51](https://github.com/pberry/character-flow/issues/51)).
+- The home page video shows the current editor.
 - Litestream, which backs up the hosted database, is updated from 0.5.17 to 0.5.21
   ([#44](https://github.com/pberry/character-flow/issues/44)).
 

@@ -60,7 +60,7 @@ def test_counts_charts_and_features(app, client):
     assert s["weekly"][-1]["count"] == 3 and len(s["weekly"]) == stats.WEEKS
     assert (s["total_boxes"], s["median_boxes"], s["median_lanes"]) == (5, 2.5, 1)
     features = {f["label"]: f["pct"] for f in s["features"]}
-    assert features == {"Badges": 100, "Side column": 50, "Groups": 50, "Arrow labels": 50, "Portrait printing": 50,
+    assert features == {"Badges": 100, "Tracker column": 50, "Groups": 50, "Arrow labels": 50, "Portrait printing": 50,
                         "Tick circles on boxes": 50}
     assert {r["label"]: r["count"] for r in s["shapes"]} == {"Rectangle": 3, "Diamond": 2}
     assert s["badges"] == [{"label": "Cost", "count": 2, "pct": 100}]

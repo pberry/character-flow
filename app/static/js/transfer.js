@@ -128,7 +128,7 @@ class Checker {
     const laneIds = this.lanes(data.lanes);
     const boxIds = this.boxes(data.boxes, laneIds);
     this.edges(data.edges, boxIds);
-    this.check(data.sidebar == null || isObject(data.sidebar), "its side column is unreadable");
+    this.check(data.sidebar == null || isObject(data.sidebar), "its tracker column is unreadable");
     this.check(data.groups === undefined || Array.isArray(data.groups), "its groups are unreadable");
   }
 }

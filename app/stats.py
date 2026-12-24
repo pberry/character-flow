@@ -113,7 +113,7 @@ def compute(conn, today=None):
         shapes.update(b.get("shape", "rect") for b in chart_boxes)
         chart_badges = _badges(chart_boxes) + _badges(chart_lanes) + _badges(items)
         badges.update(chart_badges)
-        features["Side column"] += sidebar is not None
+        features["Tracker column"] += sidebar is not None
         features["Badges"] += bool(chart_badges)
         features["Groups"] += bool(_list(data.get("groups")))
         features["Arrow labels"] += any(isinstance(e.get("label"), str) and e["label"].strip() for e in chart_edges)
@@ -135,7 +135,7 @@ def compute(conn, today=None):
         "total_boxes": sum(boxes),
         "total_arrows": sum(arrows),
         "features": [{"label": k, "count": features[k], "pct": _share(features[k], in_use)}
-                     for k in ("Badges", "Side column", "Groups", "Arrow labels", "Portrait printing",
+                     for k in ("Badges", "Tracker column", "Groups", "Arrow labels", "Portrait printing",
                                "Tick circles on boxes")],
         "shapes": _rows(shapes, SHAPES),
         "badges": _rows(badges, BADGES),
