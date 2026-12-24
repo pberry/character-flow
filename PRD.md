@@ -6,7 +6,7 @@
 ## Problem
 
 Generic "what can I do on my turn" combat flowcharts don't fit a specific character. Character Flow lets a player
-build a one-page, character-specific combat flowchart and print it to keep at the table.
+build a character-specific combat flowchart and print it to keep at the table.
 
 ## Users
 
@@ -21,7 +21,8 @@ build a one-page, character-specific combat flowchart and print it to keep at th
 1. Answer a short questionnaire about the character and get a palette of that character's options.
 2. Build a turn flowchart as **swim lanes** (one lane per part of the turn), using LucidChart-style boxes and
    arrows, with as little friction as possible.
-3. Print the chart on **one sheet of 8.5x11 color paper**, landscape or portrait, readable at the table.
+3. Print the chart on 8.5x11 color paper, landscape or portrait, **readable at the table**, on as many pages as that
+   takes.
 4. Save charts and come back to them later with a private link, and share a read-only link with the table.
 5. Explain itself on the home page to people who have never heard of it.
 
@@ -31,7 +32,6 @@ build a one-page, character-specific combat flowchart and print it to keep at th
 - Real-time collaboration.
 - Undo or version history ([#9](https://github.com/pberry/character-flow/issues/9)). Use Duplicate as a snapshot.
 - Rules knowledge: the app is **system-agnostic** and doesn't validate anything against D&D rules.
-- Multi-page charts.
 
 ## Requirements
 
@@ -236,6 +236,12 @@ build a one-page, character-specific combat flowchart and print it to keep at th
 | 2026-11-09 | robots.txt unchanged; the sitemap lists `/chart-format.md` | Anything not disallowed is already crawlable, and robots.txt can't list allowed URLs. A test fails if the AI files are ever disallowed. `llms.txt` is found at its well-known path, and the schema is linked from every file |
 | 2026-10-31 | Imports are validated strictly in the browser, not on the server | `normalizeChart` is forgiving by design, but it crashes on some bad data and silently drops other content, which is wrong for a backup: a player must find out the file is damaged, not lose boxes unnoticed. The API has always accepted any object and can only be used to spoil a caller's own new chart, so a server copy of the rules would be a second thing to keep in step with no safety gained |
 | 2026-12-08 | Tall charts print on several pages, split between lanes, once one page would print below 70% scale | A player's seven-lane chart printed at 31% (about 3pt text) in landscape and 58% of the smaller portrait page; its boxes alone cover more than a page, so no rearranging could fit it. Shrinking onto one page was right for slightly-too-tall charts, so they still do. Whole lanes per page keep each part of a turn readable in one place. Notes repeat on each page because their strip is set aside on every page anyway. Supersedes "scaled down rather than spilling onto a second" |
+| 2026-12-24 | The print goal is a chart that's readable at the table, on as many pages as that takes, not one sheet | We started simple but have to expand to meet players' needs. Supersedes "one sheet at the table is the whole point" (2026-10-14). We control only the page we lay out, not what the player picks in the print dialog, so text sizes assume its default scale |
+| 2026-12-24 | Portrait gets its own, narrower page edge and prints at full size. A chart with boxes past that edge stays a wide portrait chart, about 75% size, and Portrait is never disabled ([#49](https://github.com/pberry/character-flow/issues/49)) | Portrait text was always about 7pt. One rule for every chart means no special case for older ones, nothing players can do today is taken away, and no boxes move. Supersedes "portrait keeps the canvas width" (2026-10-21) |
+| 2026-12-24 | The page edge is worked out from the boxes, not saved, and changes only after an action is finished | No new field in a file format we support forever, and the edge can't jump in the middle of a drag. The cost is that going wide again means switching to landscape first |
+| 2026-12-24 | Adding the tracker column in portrait makes the chart wide if its boxes no longer fit | Pulling boxes back to the narrower edge would stack them on top of each other |
+| 2026-12-24 | One smallest printed text size, about 6pt, before a chart splits onto more pages, in every mode | The 70% limit is relative, so wide portrait could have printed at about 4.7pt, against the readability goal |
+| 2026-12-24 | "Tracker column" is the one name for the column left of the lanes; the file format keeps its `sidebar` field ([#51](https://github.com/pberry/character-flow/issues/51)) | The app and docs used three names for it. Renaming the field would stop older files importing |
 
 ## Roadmap
 
@@ -272,7 +278,8 @@ Tracked as GitHub issues:
 - [#45](https://github.com/pberry/character-flow/issues/45) Print tall charts across several pages, breaking between lanes (done, unreleased)
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
-- [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait canvas that prints at full size
+- [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait page edge that prints at full size (planned for v1.10.0, with #45)
+- [#51](https://github.com/pberry/character-flow/issues/51) Call the side column "tracker column" everywhere players see it
 
 ## Constraints
 
