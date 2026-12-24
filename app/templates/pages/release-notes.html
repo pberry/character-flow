@@ -1,0 +1,90 @@
+{% extends "base.html" %}
+{% set changelog = "https://github.com/pberry/character-flow/blob/main/CHANGELOG.md" %}
+{% block title %}Release notes{% endblock %}
+{% block description %}What's new in Character Flow: the main features added in each release, from swim lanes and badges to multi-page printing.{% endblock %}
+{% block content %}
+<h1>Release notes</h1>
+
+<p>The releases that added something new for players, newest first. Smaller releases and fixes are in the
+  <a href="{{ changelog }}">full changelog on GitHub</a>.</p>
+
+<section class="panel" id="v1.10.0">
+  <h2>1.10: Easier to read on paper</h2>
+  <p class="muted">Version 1.10.0 · <time datetime="2026-12-24">December 24, 2026</time></p>
+  <ul>
+    <li><b>Tall charts print on several pages.</b> A chart that would shrink too much on one page now splits between
+      lanes, and the editor shows where each page ends.</li>
+    <li><b>Portrait prints at full size.</b> Its text is now as large as landscape's. If some boxes are too far right for
+      a portrait page, the chart still prints smaller, and the editor shows which boxes are past the edge.</li>
+    <li>The column beside the lanes is now called the <b>tracker column</b>.</li>
+  </ul>
+</section>
+
+<section class="panel" id="v1.9.0">
+  <h2>1.9: Edit a chart with an AI chatbot</h2>
+  <p class="muted">Version 1.9.0 · <time datetime="2026-11-09">November 9, 2026</time></p>
+  <ul>
+    <li><b>Describe a change instead of drawing it.</b> Export your chart, give the file to ChatGPT, Gemini, Claude or
+      another chatbot, and import what it gives back. <a href="/ai-editing">See how it works</a>.</li>
+    <li>If a file won't import, you get a list of every problem, ready to copy back to the chatbot.</li>
+  </ul>
+</section>
+
+<section class="panel" id="v1.8.0">
+  <h2>1.8: Tick circles on boxes</h2>
+  <p class="muted">Version 1.8.0 · <time datetime="2026-11-06">November 6, 2026</time></p>
+  <ul>
+    <li><b>Track uses right on the chart.</b> Give a box up to 20 empty circles to mark in pencil at the table.</li>
+  </ul>
+</section>
+
+<section class="panel" id="v1.6.0">
+  <h2>1.6: Back up your charts</h2>
+  <p class="muted">Version 1.6.0 · <time datetime="2026-10-31">October 31, 2026</time></p>
+  <ul>
+    <li><b>Export</b> downloads a chart as a file. The file never contains your links, so it's safe to share.</li>
+    <li><b>Import a chart</b> on the <a href="/">home page</a> turns a file back into a chart. It always makes a new
+      chart, so nothing is overwritten.</li>
+  </ul>
+</section>
+
+<section class="panel" id="v1.2.0">
+  <h2>1.2: An example to start from</h2>
+  <p class="muted">Version 1.2.0 · <time datetime="2026-10-24">October 24, 2026</time></p>
+  <ul>
+    <li><b>A finished chart to look at.</b> <a href="/#/example/sable">See the example</a>, a level 5 rogue, and make
+      your own copy to change.</li>
+    <li>The home page has a short video of a chart being built.</li>
+  </ul>
+</section>
+
+<section class="panel" id="v1.0.0">
+  <h2>1.0: Open to everyone</h2>
+  <p class="muted">Version 1.0.0 · <time datetime="2026-10-24">October 24, 2026</time></p>
+  <ul>
+    <li><b>Character Flow goes public</b> at characterflow.app, free and with no accounts.</li>
+    <li><b>Two private links for every chart.</b> The edit link is yours. The view link lets your table look, print, and
+      make their own copies.</li>
+    <li>Arrow keys nudge the selected boxes. Hold Shift to move them further.</li>
+  </ul>
+</section>
+
+<section class="panel" id="before-1.0">
+  <h2>Before 1.0: The basics</h2>
+  <p class="muted">Versions 0.1.0 to 0.10.0 · <time datetime="2026-10">October 2026</time></p>
+  <ul>
+    <li><b>The questionnaire and editor</b> (0.1): your character's weapons, spells, and features become cards to
+      place on a chart and join with arrows.</li>
+    <li><b>Swim lanes</b> (0.3) for each part of your turn.</li>
+    <li><b>Box shapes</b> (0.5), such as diamonds for decisions.</li>
+    <li><b>Badges</b> (0.6) for costs, durations, recharges, and modifiers.</li>
+    <li><b>The tracker column</b> (0.7) for gear, resources, healing, and conditions.</li>
+    <li><b>Groups</b> (0.8): a bracket or outline around related boxes.</li>
+    <li><b>Printed notes</b> (0.9), more colors, and badges on lane headers.</li>
+    <li><b>Portrait printing</b> (0.10).</li>
+  </ul>
+</section>
+
+<p>Looking for something else? The <a href="{{ changelog }}">full changelog</a> lists every version, including fixes
+  and security updates.</p>
+{% endblock %}

@@ -1,6 +1,9 @@
 import json
+import re
 import struct
+from datetime import date
 from html.parser import HTMLParser
+from pathlib import Path
 from xml.etree import ElementTree
 
 import pytest
@@ -342,6 +345,22 @@ def test_static_page_uses_shared_layout(client):
     assert "<title>FAQ · Character Flow</title>" in html
     assert '/static/css/app.css' in html
     assert "Content-Security-Policy" in resp.headers
+
+
+def test_release_notes_match_the_changelog(client):
+    """Every release on the page is a real one, with its real date, newest first."""
+    html = client.get("/release-notes").get_data(as_text=True)
+    noted = re.findall(r'id="v([\d.]+)">.*?Version ([\d.]+) · <time datetime="([\d-]+)">([^<]+)</time>', html, re.S)
+    assert len(noted) == html.count('id="v') > 0
+    changelog = (Path(__file__).parent.parent / "CHANGELOG.md").read_text()
+    released = dict(re.findall(r"^## \[([\d.]+)\] - ([\d-]+)$", changelog, re.M))
+    for anchor, version, day, shown in noted:
+        assert anchor == version
+        assert released[version] == day, version
+        assert shown == f"{date.fromisoformat(day):%B} {date.fromisoformat(day).day}, {day[:4]}"
+    versions = [tuple(map(int, v.split("."))) for _, v, _, _ in noted]
+    assert versions == sorted(versions, reverse=True)
+    assert "https://github.com/pberry/character-flow/blob/main/CHANGELOG.md" in html
 
 
 def test_unknown_or_odd_page_is_404(client):

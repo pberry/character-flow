@@ -1088,6 +1088,15 @@ def test_faq_page_from_home_footer(page: Page, live_server):
     expect(page.get_by_role("heading", name="Start a chart")).to_be_visible()
 
 
+def test_release_notes_page_from_home_footer(page: Page, live_server):
+    page.goto(live_server)
+    page.locator(".site-footer").get_by_role("link", name="Release notes").click()
+    expect(page.get_by_role("heading", name="Release notes", exact=True)).to_be_visible()
+    # Its links into the app work from a static page.
+    page.get_by_role("link", name="See the example").click()
+    expect(page.locator(".chart-name")).to_contain_text("Sable")
+
+
 def test_stats_page_from_home_footer(page: Page, live_server):
     page.goto(live_server)
     page.locator(".site-footer").get_by_role("link", name="Stats").click()

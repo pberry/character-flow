@@ -2,8 +2,8 @@
 
 ## Living documents
 
-`PRD.md`, `README.md`, and `CHANGELOG.md` are living documents. Keep them current **in the same commit or PR as the
-code change**, not as a later cleanup:
+`PRD.md`, `README.md`, `CHANGELOG.md`, and the release notes page are living documents. Keep them current
+**in the same commit or PR as the code change**, not as a later cleanup:
 
 - **PRD.md**: update it when a goal, requirement, or product decision changes, or when the user makes a decision
   in conversation. Add a row to the decisions log with the date and the *why*. Keep the roadmap in sync with
@@ -12,8 +12,10 @@ code change**, not as a later cleanup:
   limitations change.
 - **CHANGELOG.md**: add every user-visible change under the version being released, following
   Keep a Changelog. Never release without an entry.
+- **Release notes** (`app/templates/pages/release-notes.html`): add a section, in plain words for players, when a
+  release gives them something new. Fixes and internal changes stay in the changelog.
 
-Before tagging a release, check all three documents against what shipped.
+Before tagging a release, check all of these documents against what shipped.
 
 ## Workflow
 

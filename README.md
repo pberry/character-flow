@@ -368,6 +368,9 @@ files under `/static/`, because the Content-Security-Policy blocks inline script
 automatically, along with the home page. `/robots.txt` points crawlers at
 the sitemap and asks them not to crawl `/stats`. The sitemap also lists `/chart-format.md`. Both use `CHARFLOW_BASE_URL` for their absolute links.
 
+The release notes page (`release-notes.html`) is one of these. Add a section when a release gives players something
+new, with an `id` like `v1.10.0` and the release date. A test checks both against `CHANGELOG.md`.
+
 ## Stats page
 
 `/stats` shows anonymous usage numbers across every chart on the server: totals, new charts per week, typical chart

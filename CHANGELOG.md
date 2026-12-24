@@ -5,6 +5,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+### Added
+- A release notes page at `/release-notes`, linked from every footer: what each feature release added for players, in
+  plain words, with a link to this changelog for the rest.
+
 ## [1.10.0] - 2026-12-24
 
 ### Added
