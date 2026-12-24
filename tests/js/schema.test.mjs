@@ -7,7 +7,7 @@ import { readFileSync } from "node:fs";
 import { BADGE_TYPES } from "../../app/static/js/badges.js";
 import { SIDES } from "../../app/static/js/geometry.js";
 import { GROUP_STYLES } from "../../app/static/js/groups.js";
-import { BOX_MAX_RIGHT, BOX_MIN_X, BOX_MIN_Y, ORIENTATIONS } from "../../app/static/js/layout.js";
+import { BOX_MAX_RIGHT, BOX_MIN_X, BOX_MIN_Y, ORIENTATIONS, portraitMaxRight } from "../../app/static/js/layout.js";
 import { CHART_VERSION, MIN_H, MIN_W } from "../../app/static/js/model.js";
 import { SHAPES } from "../../app/static/js/shapes.js";
 import { SIDE_W } from "../../app/static/js/sidebar.js";
@@ -50,7 +50,8 @@ test("the guide lists every value the app accepts", () => {
 });
 
 test("the guide's limits match the app's", () => {
-  for (const limit of [BOX_MIN_X, BOX_MIN_Y, BOX_MAX_RIGHT, BOX_MAX_RIGHT - SIDE_W, MIN_W, MIN_H, MAX_COUNT]) {
+  for (const limit of [BOX_MIN_X, BOX_MIN_Y, BOX_MAX_RIGHT, BOX_MAX_RIGHT - SIDE_W,
+    portraitMaxRight({ sidebar: null }), portraitMaxRight({ sidebar: {} }), MIN_W, MIN_H, MAX_COUNT]) {
     assert.ok(guide.includes(`\`${limit}\``), String(limit));
   }
   assert.ok(guide.includes(`\`"${FILE_FORMAT}"\``));

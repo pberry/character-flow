@@ -5,7 +5,7 @@ import {
   layoutChart, laneAt, layoutBounds, HEADER_W, LANE_PAD, MIN_LANE_H, CONTENT_W, PAGE_W, PAGE_H,
   BOX_MAX_RIGHT, BOX_MIN_X, BOX_MIN_Y, findSlot, endOfLane, boxMaxRight, HEADER_BADGES, headerInsets,
   hasNotes, pageHeight, printAspect, PRINT_W_IN, PRINT_H_IN, NOTES_H_IN, PRINT_SIZES_IN, orientation,
-  printPages, MIN_PRINT_SCALE,
+  printPages, MIN_PRINT_SCALE, WIDE_PORTRAIT_SCALE, PORTRAIT_PAGE_W, PRINT_PAD, isWidePortrait, pageWidth, portraitMaxRight,
 } from "../../app/static/js/layout.js";
 import { newChart, addBox, setSidebar } from "../../app/static/js/model.js";
 import { SIDE_W, addItem } from "../../app/static/js/sidebar.js";
@@ -197,21 +197,90 @@ test("character notes shorten the printed chart area, and so the page height", (
   assert.equal(layout.notes, true);
 });
 
-test("portrait prints the same width on a taller page", () => {
+test("portrait is a narrower, taller page that prints at the same size", () => {
   const c = newChart();
   assert.equal(orientation(c), "landscape");
   assert.equal(orientation({}), "landscape", "older charts print landscape");
   c.orientation = "portrait";
   const { w, h } = PRINT_SIZES_IN.portrait;
   assert.equal(printAspect(c), w / h);
-  assert.ok(pageHeight(c) > 1.8 * PAGE_H);
-  assert.ok(Math.abs((PAGE_W + 8) / (pageHeight(c) + 8) - w / h) < 0.01);
+  assert.ok(pageHeight(c) > 1.3 * PAGE_H);
+  assert.ok(Math.abs((PORTRAIT_PAGE_W + 8) / (pageHeight(c) + 8) - w / h) < 0.01);
+  // Canvas units per printed inch, so 14px text comes out the same in both.
+  const perInch = (pageW, inches) => (pageW + 2 * PRINT_PAD) / inches;
+  assert.ok(Math.abs(perInch(PORTRAIT_PAGE_W, w) / perInch(PAGE_W, PRINT_W_IN) - 1) < 0.01);
   c.character.notes = "Stay at range";
   assert.equal(printAspect(c), w / (h - NOTES_H_IN));
   const layout = layoutChart(c);
   assert.equal(layout.orientation, "portrait");
-  assert.equal(layout.width, PAGE_W, "the canvas keeps its width");
+  assert.equal(layout.width, PORTRAIT_PAGE_W);
   assert.equal(layout.pageH, pageHeight(c));
+});
+
+const portrait = (boxes = [], extra = {}) => {
+  const c = { ...newChart(), orientation: "portrait", ...extra };
+  c.boxes = boxes.map((b, i) => ({ id: `b${i + 1}`, lane: "l1", text: "", badges: [], ...b }));
+  return c;
+};
+
+test("each orientation has its own page edge, less the tracker column", () => {
+  const edges = (c) => [boxMaxRight(c), boxMaxRight({ ...c, sidebar: { sections: [] } })];
+  assert.deepEqual(edges(newChart()), [980, 780]);
+  assert.deepEqual(edges(portrait()), [700, 500]);
+});
+
+test("a portrait chart is wide only while a box is past the portrait edge", () => {
+  assert.equal(isWidePortrait(portrait([B(540, 10)])), false, "ends exactly on the edge");
+  const wide = portrait([B(20, 10), B(550, 10), B(820, 10)]);
+  assert.equal(isWidePortrait(wide), true);
+  assert.equal(isWidePortrait({ ...wide, orientation: "landscape" }), false);
+  assert.equal(boxMaxRight(wide), BOX_MAX_RIGHT);
+  assert.equal(pageWidth(wide), PAGE_W);
+  const layout = layoutChart(wide);
+  assert.equal(layout.wide, true);
+  assert.equal(layout.pastPortraitEdge, 2);
+  assert.equal(layout.width, PAGE_W);
+  assert.equal(layout.portraitMaxRight, portraitMaxRight(wide));
+  // The tracker column moves the edge in.
+  assert.equal(isWidePortrait(portrait([B(420, 10)])), false);
+  assert.equal(isWidePortrait(portrait([B(420, 10)], { sidebar: { sections: [] } })), true);
+});
+
+test("a drag can hold the page edge while its box changes", () => {
+  const fits = portrait([B(20, 10)]);
+  assert.equal(layoutChart(fits).pageW, PORTRAIT_PAGE_W);
+  const held = layoutChart(fits, { wide: true });
+  assert.equal(held.pageW, PAGE_W);
+  assert.equal(held.contentW, CONTENT_W);
+  assert.equal(held.pastPortraitEdge, 0);
+});
+
+test("cards wrap after three boxes in portrait, two beside the tracker column", () => {
+  const perRow = (c) => {
+    const boxes = [];
+    while (boxes.every((b) => b.y === 10)) boxes.push({ ...B(0, 0), ...endOfLane(boxes, { w: 160, h: 70 }, boxMaxRight(c)) });
+    return boxes.length - 1;
+  };
+  assert.equal(perRow(portrait()), 3);
+  assert.equal(perRow(portrait([], { sidebar: { sections: [] } })), 2);
+  assert.equal(perRow(newChart()), 5);
+});
+
+test("a wide portrait page stops shrinking at the same text size as any other", () => {
+  // One tall box in each of two lanes; `scale` is how far one page would shrink.
+  const pagesAt = (scale, x) => {
+    const c = portrait([B(x, 10)]);
+    c.lanes = c.lanes.slice(0, 2);
+    const total = Math.round(pageHeight(c) / scale);
+    c.boxes[0].h = total - MIN_LANE_H - LANE_PAD - 10;
+    const layout = layoutChart(c);
+    assert.equal(layout.height, total);
+    return printPages(layout).length;
+  };
+  assert.equal(pagesAt(0.8, 20), 1, "full-size portrait shrinks to 70%");
+  assert.equal(pagesAt(0.8, 800), 2, "wide portrait already prints smaller, so it splits");
+  assert.equal(pagesAt(0.95, 800), 1);
+  assert.ok(0.95 * WIDE_PORTRAIT_SCALE > MIN_PRINT_SCALE);
 });
 
 // A made-up chart shaped like a player's: seven lanes 210, 810, 184, 294, 380,
@@ -274,8 +343,9 @@ test("without the tracker column, the tallest lane gets its own page", () => {
   assert.ok(pages.every((p) => p.scale >= MIN_PRINT_SCALE));
 });
 
-test("in portrait the tall chart prints on two full-size pages", () => {
+test("in portrait the tall chart is wide, and prints on two pages without shrinking further", () => {
   const layout = layoutChart({ ...tallChart(), orientation: "portrait" });
+  assert.equal(layout.wide, true);
   const pages = printPages(layout);
   assertWholeLanes(layout, pages);
   assert.equal(pages.length, 2);

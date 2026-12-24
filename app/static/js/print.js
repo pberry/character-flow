@@ -4,7 +4,7 @@
 
 import { h, s } from "./dom.js";
 import { fitViewBox } from "./geometry.js";
-import { PAGE_W, PRINT_PAD, hasNotes, layoutBounds, layoutChart, orientation, printAspect, printPages } from "./layout.js";
+import { PRINT_PAD, hasNotes, layoutBounds, layoutChart, orientation, printAspect, printPages } from "./layout.js";
 import { createSvg, drawChart } from "./canvas.js";
 import { characterSummary } from "./palette.js";
 
@@ -30,7 +30,7 @@ export function buildPrintSheet(sheet, chartRecord, { idPrefix = "pr" } = {}) {
     const prefix = i === 0 ? idPrefix : `${idPrefix}${i + 1}`;
     const svg = createSvg(prefix);
     const vb = fitViewBox({ ...bounds, y: page.top, h: page.bottom - page.top }, printAspect(chart),
-      { padding: PRINT_PAD, minWidth: PAGE_W + 2 * PRINT_PAD });
+      { padding: PRINT_PAD, minWidth: layout.pageW + 2 * PRINT_PAD });
     const g = s("g");
     if (pages.length > 1) {
       // Hide the lanes of other pages, where they'd show in the page's spare

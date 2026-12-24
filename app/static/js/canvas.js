@@ -102,6 +102,16 @@ function drawLanes(layout, { selection, dropLane, interactive }) {
     const x = layout.contentW;
     const pageH = layout.pageH;
     g.append(s("line", { class: "page-edge", x1: x, y1: 0, x2: x, y2: Math.max(layout.height, pageH) }));
+    if (layout.wide) {
+      // Boxes past the portrait edge are why this chart prints smaller, so show
+      // where they'd have to end.
+      const px = layout.portraitMaxRight, n = layout.pastPortraitEdge;
+      const why = n ? `${n} box${n === 1 ? "" : "es"} past it, so this prints smaller` : "every box fits";
+      g.append(
+        s("line", { class: "portrait-edge", x1: px, y1: -14, x2: px, y2: Math.max(layout.height, pageH) }),
+        s("text", { class: "portrait-edge-label", x: px - 6, y: -5, "text-anchor": "end" }, `Portrait page edge: ${why}`),
+      );
+    }
     // Too tall to print readably on one page: it splits between lanes, so mark
     // where each page ends in place of the page-bottom line.
     const pages = printPages(layout);
@@ -809,7 +819,8 @@ export class Canvas {
       this.drag = { type: "connect", from: { box: boxEl.dataset.box, side: anchorEl.dataset.anchor }, pt, target: null };
     } else if (resizeEl && boxEl) {
       const box = M.getBox(this.chart, boxEl.dataset.box);
-      this.drag = { type: "resize", id: box.id, start: pt, w: box.w, h: box.h, moved: false };
+      this.drag = { type: "resize", id: box.id, start: pt, w: box.w, h: box.h, moved: false,
+        wide: this.layout.wide, maxRight: boxMaxRight(this.chart) };
     } else if (boxEl) {
       const box = this.absBox(boxEl.dataset.box);
       // Clicking a badge selects it; dragging it still moves the box.
@@ -879,7 +890,7 @@ export class Canvas {
       d.y = ny;
       d.moved = true;
     } else if (d.type === "resize") {
-      M.resizeBox(this.chart, d.id, d.w + pt.x - d.start.x, d.h + pt.y - d.start.y);
+      M.resizeBox(this.chart, d.id, d.w + pt.x - d.start.x, d.h + pt.y - d.start.y, d.maxRight);
       d.moved = true;
     } else if (d.type === "connect") {
       d.pt = pt;
@@ -945,10 +956,11 @@ export class Canvas {
     const d = this.drag;
     const moving = d?.type === "move" && d.moved;
     // While a box is being dragged, lanes keep the geometry they had when the
-    // drag started; the box floats and is assigned a lane on drop.
+    // drag started; the box floats and is assigned a lane on drop. Resizing
+    // changes the box itself, so the page edge is held until it's done.
     this.layout = moving
       ? layoutChart(this.chart, { frozen: d.lanes, floating: { id: d.id, x: d.x, y: d.y } })
-      : layoutChart(this.chart);
+      : layoutChart(this.chart, d?.type === "resize" ? { wide: d.wide } : {});
     const boxSelected = this.selection?.type === "box" && M.getBox(this.chart, this.selection.id);
     this.ghosts = boxSelected && d?.type !== "connect"
       ? suggestEdges(this.layout.boxes, this.chart.edges, this.selection.id)

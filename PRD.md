@@ -65,7 +65,8 @@ build a character-specific combat flowchart and print it to keep at the table.
 - **Arrows** anchor only at the **midpoint of a box side**. You can add a label to an arrow (e.g. yes/no).
 - **Suggested arrows**: when a box is selected, faint dashed arrows to nearby boxes appear; one click makes a
   suggestion real. Suggestions that would cross another box are not offered.
-- **Fixed page width** (v0.4.0). The canvas is one printed page wide and boxes can't go past the right edge.
+- **Fixed page width** (v0.4.0). The canvas is one printed page wide and boxes can't go past the page edge, which
+  depends on the orientation and the tracker column.
   When cards are clicked into a full row they **wrap to a new row** in that lane. Boxes already placed are
   **never rearranged automatically**, because hand placement (branches, alignment) is part of the chart.
 - A **page-bottom guide** shows where the printed page ends and turns red when lanes run past it.
@@ -78,8 +79,9 @@ build a character-specific combat flowchart and print it to keep at the table.
   and conditions. It starts with those four sections, which can be renamed, reordered, added, and deleted.
 - **Items stack automatically** in their section (no hand placement). An item has text, up to 20 **tick circles**
   to mark in pencil, badges, and an optional color (white by default).
-- The column **takes its width from the lanes** (200 units, about four boxes per row instead of five), so the print
-  scale is unchanged. Boxes past the narrower edge are pulled back in.
+- The column **takes its width from the lanes** (200 units, about four boxes per row instead of five, or two
+  instead of three in portrait), so the print scale is unchanged. Boxes past the narrower edge are pulled back in,
+  except in portrait, where the chart goes wide instead.
 
 ### Saving and links
 - Charts are saved in SQLite. Names don't have to be unique. Charts can be renamed, duplicated, and deleted.
@@ -152,14 +154,17 @@ build a character-specific combat flowchart and print it to keep at the table.
 ### Printing
 - The browser's Print button produces letter pages with a character summary header, usually just one. Use
   "Save as PDF" in the print dialog to get a PDF.
-- Each chart has a print orientation, landscape (the default) or portrait, saved with the chart. Portrait keeps
-  the canvas width, so it prints at about 75% of the landscape scale on a page about 1.8x as tall. The editor's
-  page-bottom guide follows the orientation.
+- Each chart has a print orientation, landscape (the default) or portrait, saved with the chart.
+  Each has its own page edge, and both print at full size. Switching orientation never moves a box.
+- A **wide portrait chart**, one with a box past the portrait page edge, keeps the landscape page edge and prints at
+  about 75%. The editor marks the portrait edge and says how many boxes are past it. The chart narrows once they all
+  fit, after the action that did it is finished.
 - Charts that fit the page print at a fixed scale, so 14px box text prints at about 9pt. Taller charts are scaled
   down to fit on one page, as long as that keeps at least 70% of that scale.
 - Charts taller than that print on several pages, split between lanes (a lane is never cut in two): as few pages
-  as possible, then the split whose smallest page prints largest. A page may still shrink to 70%; a single lane
-  too tall for that gets a page of its own and shrinks to fit. Every page has the character header and the notes.
+  as possible, then the split whose smallest page prints largest. A page may still shrink to 70% of full size
+  (about 6pt box text), counting a wide portrait chart's smaller start; a single lane too tall for that gets a page
+  of its own and shrinks to fit. Every page has the character header and the notes.
   The tracker column prints only on page 1, so page 1 holds every lane alongside it. Arrows and group brackets
   that cross a page break are cut at the break. The editor draws a line where each printed page ends.
 - Colors print, because `print-color-adjust: exact` is set.
@@ -278,7 +283,7 @@ Tracked as GitHub issues:
 - [#45](https://github.com/pberry/character-flow/issues/45) Print tall charts across several pages, breaking between lanes (done, unreleased)
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
-- [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait page edge that prints at full size (planned for v1.10.0, with #45)
+- [#49](https://github.com/pberry/character-flow/issues/49) Narrower portrait page edge that prints at full size (done, unreleased)
 - [#51](https://github.com/pberry/character-flow/issues/51) Call the side column "tracker column" everywhere players see it
 
 ## Constraints

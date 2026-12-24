@@ -7,7 +7,7 @@ import {
   nudgeBoxes, setBoxCount,
 } from "../../app/static/js/model.js";
 import { MAX_COUNT, layoutTicks } from "../../app/static/js/ticks.js";
-import { BOX_MAX_RIGHT } from "../../app/static/js/layout.js";
+import { BOX_MAX_RIGHT, boxMaxRight } from "../../app/static/js/layout.js";
 
 test("ability modifiers", () => {
   assert.equal(abilityModifier(10), 0);
@@ -245,6 +245,46 @@ test("normalizeChart keeps a valid side column and pulls boxes onto the narrower
   assert.equal(c.sidebar.sections[0].items[0].count, 2);
   assert.equal(c.boxes[0].x + c.boxes[0].w, BOX_MAX_RIGHT - 200);
   assert.equal(normalizeChart({}).sidebar, null);
+});
+
+const portraitChart = (xs, extra = {}) => ({
+  ...newChart(), orientation: "portrait", ...extra,
+  boxes: xs.map((x, i) => ({ id: `b${i + 1}`, lane: "l1", x, y: 10, w: 160, h: 70, text: "", badges: [] })),
+});
+const xs = (c) => c.boxes.map((b) => b.x);
+
+test("loading a wide portrait chart moves nothing", () => {
+  assert.deepEqual(xs(normalizeChart(portraitChart([20, 220, 420, 620, 820]))), [20, 220, 420, 620, 820]);
+  // Past the landscape edge is still off the page.
+  assert.deepEqual(xs(normalizeChart(portraitChart([20, 2000]))), [20, 820]);
+});
+
+test("adding the side column in portrait goes wide instead of stacking boxes", () => {
+  const c = portraitChart([20, 220, 420]);
+  assert.equal(boxMaxRight(c), 700);
+  setSidebar(c, true);
+  assert.deepEqual(xs(c), [20, 220, 420]);
+  assert.equal(boxMaxRight(c), 780);
+  setSidebar(c, false);
+  assert.equal(boxMaxRight(c), 700);
+});
+
+test("portrait boxes stop at the portrait edge", () => {
+  const c = portraitChart([20]);
+  assert.equal(addBox(c, { x: 5000 }).x + 160, 700);
+  assert.equal(moveBox(c, "b1", "l1", 5000, 200).x, 540);
+  nudgeBoxes(c, ["b1"], 50, 0);
+  assert.equal(c.boxes[0].x, 540);
+  assert.equal(resizeBox(c, "b1", 5000, 70).w, 160);
+});
+
+test("resizing can use the edge a drag started with", () => {
+  const c = portraitChart([20, 600]);
+  const start = boxMaxRight(c);
+  assert.equal(start, BOX_MAX_RIGHT);
+  resizeBox(c, "b2", 100, 70, start);
+  assert.equal(boxMaxRight(c), 700, "every box fits now");
+  assert.equal(resizeBox(c, "b2", 300, 70, start).w, 300, "but the same drag can still grow the box back");
 });
 
 test("charts default to landscape printing; unknown orientations fall back to it", () => {

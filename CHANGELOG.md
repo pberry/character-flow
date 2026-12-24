@@ -12,6 +12,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   ([#45](https://github.com/pberry/character-flow/issues/45)).
 
 ### Changed
+- **Portrait prints at full size.** Portrait has its own, narrower page edge (three standard boxes across, or two beside
+  the tracker column), so its text is as large as landscape's, about 9pt instead of 7pt. Switching orientation never
+  moves a box: a chart with boxes past the portrait edge still prints smaller, as before, and the editor shows where
+  the edge is and how many boxes are past it. Existing portrait charts whose boxes all fit now print larger
+  ([#49](https://github.com/pberry/character-flow/issues/49)).
+- Adding the side column to a portrait chart no longer moves boxes that fit the landscape page.
+- The chart format guide gives AI assistants the box limits for portrait.
 - Litestream, which backs up the hosted database, is updated from 0.5.17 to 0.5.21
   ([#44](https://github.com/pberry/character-flow/issues/44)).
 

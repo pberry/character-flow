@@ -118,7 +118,8 @@ export function nextId(prefix, items) {
 export const clampX = (x, w = BOX_W, maxRight = BOX_MAX_RIGHT) => Math.max(BOX_MIN_X, Math.min(snap(x), maxRight - w));
 
 // Pull boxes past the page's right edge back onto the page, narrowing any
-// that are too wide to fit. Other boxes are left where they are.
+// that are too wide to fit. Other boxes are left where they are. A portrait
+// chart whose boxes don't fit the portrait edge is pulled only to the wide one.
 export function pullOntoPage(chart) {
   const maxRight = boxMaxRight(chart);
   for (const box of chart.boxes) {
@@ -197,11 +198,12 @@ const tickMinHeight = (box, w = box.w) =>
   box.count ? fitHeight({ ...box, w }, TEXT_LINE, { minH: MIN_H, grid: GRID }) : MIN_H;
 
 // Width stops at the page's right edge; height stays tall enough for the box's
-// tick circles.
-export function resizeBox(chart, id, w, h) {
+// tick circles. A drag passes the `maxRight` it started with, so shrinking a
+// box can't pull the edge in under the pointer.
+export function resizeBox(chart, id, w, h, maxRight = boxMaxRight(chart)) {
   const box = getBox(chart, id);
   if (!box) return null;
-  const maxW = Math.max(MIN_W, boxMaxRight(chart) - box.x);
+  const maxW = Math.max(MIN_W, maxRight - box.x);
   const nw = Math.min(maxW, Math.max(MIN_W, snap(w)));
   return updateBox(chart, id, { w: nw, h: Math.max(MIN_H, snap(h), tickMinHeight(box, nw)) });
 }
