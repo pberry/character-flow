@@ -236,7 +236,8 @@ def test_print_portrait(page: Page, live_server):
     page.get_by_role("button", name="Portrait").click()
     expect(page.get_by_role("button", name="Portrait")).to_have_attribute("aria-pressed", "true")
     expect(page.get_by_role("button", name="Landscape")).to_have_attribute("aria-pressed", "false")
-    assert float(page.locator(".page-bottom").get_attribute("y1")) > 1.8 * landscape_h
+    assert float(page.locator(".page-bottom").get_attribute("y1")) > 1.3 * landscape_h
+    expect(page.locator(".portrait-edge")).to_have_count(0)
     page.get_by_role("button", name="Save").click()
     expect(page.locator(".status")).to_have_text("Saved")
     assert chart_data(live_server, chart_id)["orientation"] == "portrait"
@@ -265,6 +266,88 @@ def test_print_portrait(page: Page, live_server):
     pdf = page.pdf(print_background=True, prefer_css_page_size=True)
     width, height = map(float, re.search(rb"/MediaBox\s*\[\s*0 0 ([\d.]+) ([\d.]+)", pdf).groups())
     assert (round(width), round(height)) == (792, 612), "letter landscape"
+
+
+def test_portrait_page_edge(page: Page, live_server):
+    chart_id = create_character(page, live_server)
+
+    def boxes():
+        page.get_by_role("button", name="Save").click()
+        expect(page.locator(".status")).to_have_text("Saved")
+        return chart_data(live_server, chart_id)["boxes"]
+
+    def edge():
+        return float(page.locator(".page-edge").get_attribute("x1"))
+
+    # Four boxes in a row fit landscape, but the fourth is past the portrait edge.
+    lane_header(page, "l2").click()
+    for _ in range(4):
+        page.locator(".card", has_text="Greataxe").click()
+    before = boxes()
+    page.get_by_role("button", name="Portrait").click()
+    label = page.locator(".portrait-edge-label")
+    expect(label).to_have_text("Portrait page edge: 1 box past it, so this prints smaller")
+    assert edge() == 1000
+    assert [b["x"] for b in boxes()] == [b["x"] for b in before], "switching moves nothing"
+
+    # Printing never shows the editor's line.
+    page.evaluate("window.print = () => {}")
+    page.get_by_role("button", name="Print").click()
+    expect(page.locator("#print-sheet .portrait-edge")).to_have_count(0)
+    wide_view = float(page.locator("#print-sheet .chart-svg").get_attribute("viewBox").split()[2])
+    page.evaluate("document.getElementById('print-sheet').replaceChildren()")  # it repeats the box ids
+
+    # Dragging it inside narrows the page on the drop, not during the drag.
+    x, y = box_center(page, "b4")
+    x1, y1 = box_center(page, "b1")
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x1, y1 + 200, steps=8)
+    expect(label).to_have_text("Portrait page edge: every box fits")
+    assert edge() == 1000
+    page.mouse.up()
+    expect(label).to_have_count(0)
+    assert edge() == 720
+
+    # Now it prints at full size, and boxes stop at the portrait edge.
+    page.get_by_role("button", name="Print").click()
+    view = float(page.locator("#print-sheet .chart-svg").get_attribute("viewBox").split()[2])
+    assert (round(wide_view), round(view)) == (1158, 878)
+    page.evaluate("document.getElementById('print-sheet').replaceChildren()")
+    x, y = box_center(page, "b4")
+    drag(page, (x, y), (x + 2000, y))
+    b4 = next(b for b in boxes() if b["id"] == "b4")
+    assert b4["x"] + b4["w"] == 700
+
+    # The tracker column needs more room than that, so the chart goes wide again.
+    placed = [b["x"] for b in boxes()]
+    page.keyboard.press("Escape")
+    page.get_by_role("button", name="Add side column").click()
+    expect(label).to_have_text("Portrait page edge: 2 boxes past it, so this prints smaller")
+    assert [b["x"] for b in boxes()] == placed
+
+
+def test_resizing_holds_the_page_edge_until_the_drop(page: Page, live_server):
+    create_character(page, live_server)
+    lane_header(page, "l2").click()
+    for _ in range(4):
+        page.locator(".card", has_text="Greataxe").click()
+    page.get_by_role("button", name="Portrait").click()
+    # b4 runs from 620 to 780. Narrow it to fit, then widen it again in one drag.
+    handle = page.locator('[data-box="b4"] [data-resize]').bounding_box()
+    hx, hy = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+    scale = page.locator('[data-box="b4"] .box-rect').bounding_box()["width"] / 160
+    label = page.locator(".portrait-edge-label")
+    page.mouse.move(hx, hy)
+    page.mouse.down()
+    page.mouse.move(hx - 90 * scale, hy, steps=5)
+    expect(label).to_have_text("Portrait page edge: every box fits")
+    page.mouse.move(hx + 40 * scale, hy, steps=5)
+    expect(label).to_have_text("Portrait page edge: 1 box past it, so this prints smaller")
+    page.mouse.move(hx - 90 * scale, hy, steps=5)
+    page.mouse.up()
+    expect(label).to_have_count(0)
+    assert float(page.locator(".page-edge").get_attribute("x1")) == 720
 
 
 def test_print_tall_chart_on_several_pages(page: Page, live_server):

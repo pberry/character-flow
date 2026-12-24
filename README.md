@@ -8,7 +8,7 @@ laid out as left-to-right **swim lanes**: one horizontal lane per part of your t
 2. Those answers become a palette of cards you drag into lanes. New charts start with
    **Start of turn, Attack, Bonus Actions, Reactions, Other Actions**, and you can rename, recolor, reorder, add, or remove lanes.
 3. Connect boxes with arrows, within or across lanes. Suggested arrows appear faintly; click one to make it real.
-4. Charts save automatically, and you print them on a single letter page, landscape or portrait.
+4. Charts save automatically, and you print them on letter paper, landscape or portrait.
 
 New to it? The home page links an example chart for Sable, a level 5 rogue (`/#/example/sable`). Open it read-only,
 then **Make a copy** to get your own editable version.
@@ -316,27 +316,33 @@ to mark in pencil at the table (up to 20, e.g. three for 3 Focus Points), a colo
 badges like boxes have (e.g. `SR` and `LR` on Focus Points). On items, several badges of one type line up inward so they stay inside the column.
 
 The column takes its 200 units of width from the lanes, so the print scale doesn't change: about four standard boxes
-fit in a row instead of five. Boxes past the new right edge are pulled back in when the column is added. Removing the
-column gives the width back (boxes stay where they are).
+fit in a row instead of five (two instead of three in portrait). Boxes past the new right edge are pulled back in when
+the column is added, except in portrait, where the chart becomes a wide portrait chart instead (see Page size).
+Removing the column gives the width back (boxes stay where they are).
 
 ## Page size
 
-The chart is always one printed page wide (a dashed line marks the right edge), so box text prints at about 9pt.
-Boxes can't be dragged or resized past the edge. When cards are clicked into a full row, they wrap to a new row
+The chart is always one printed page wide (a dashed line marks the page edge), so box text prints at about 9pt. About
+five standard boxes fit in a row in landscape, and three in portrait. Boxes can't be dragged or resized past the edge. When cards are clicked into a full row, they wrap to a new row
 in the same lane and the lane grows taller; boxes already placed are never rearranged.
 
 A second dashed line marks the bottom of the printed page. Lanes that run past it still print on one page, but the
 whole chart is scaled down to fit, and the line turns red as a warning. A chart that would shrink below 70% prints
 on several pages instead, split between lanes, and blue lines mark where each printed page ends. The tracker column
-prints on page 1 only; the header and notes print on every page. Arrows crossing a page break are cut there. About five standard boxes fit in a row.
+prints on page 1 only; the header and notes print on every page. Arrows crossing a page break are cut there.
 
 The character's **Notes** from the questionnaire print in a strip under the chart. When there are notes, the chart
 area is 0.8in shorter, so the bottom-of-page line moves up to match ("notes print below"). Notes longer than four
 printed lines are cut off.
 
-**Portrait** suits charts with many lanes. The canvas stays the same width, so nothing moves, but the chart prints at
-about three quarters of the landscape size (box text around 7pt) on a page about 1.8 times as tall. Switching
-orientation moves the bottom-of-page line to match.
+**Portrait** suits charts with many lanes: its page is narrower and about 1.5 times as tall, and prints at the same
+size. Switching orientation never moves a box. If any box is past the portrait page edge, the chart keeps the landscape
+width and prints at about three quarters of the size (box text around 7pt). This is a **wide portrait chart**: a red
+dashed line shows the portrait edge and how many boxes are past it. Once they all fit, the page narrows by itself and
+the chart prints at full size. To go wide again, switch to landscape, move a box out, and switch back.
+
+A wide portrait chart starts out smaller, so it splits onto several pages sooner. In every mode, a page's box text
+shrinks to about 6pt before the chart splits. These sizes assume the print dialog's default scale.
 
 ## Static pages
 
@@ -386,7 +392,7 @@ reused for `CHARFLOW_STATS_TTL` seconds.
 - Side-column item heights are estimated from the text, so unusual text (many wide capitals) can be clipped; add a
   line break or shorten it.
 - Side-column items can be reordered within their section but not dragged to another section.
-- Portrait prints smaller than landscape, because the canvas keeps its landscape width.
+- A portrait chart with boxes past the portrait page edge prints smaller until they're moved inside it.
 - Printed notes stop after four lines (about 600 characters); keep the table-critical ones first.
 
 ## Development
@@ -456,7 +462,7 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/canvas.js` | SVG rendering and mouse interactions |
 | `js/editor.js` | Editor screen: toolbar, palette, autosave, keyboard shortcuts |
 | `js/intro.js` | Character questionnaire |
-| `js/print.js` | Builds the one-page print layout |
+| `js/print.js` | Builds the printed pages |
 | `js/main.js` | Home page and hash routing between home, questionnaire, editor, and view page |
 | `js/recent.js` | Pure list of this browser's charts, kept in localStorage |
 | `js/transfer.js` | Export a chart to a JSON file, and read and check one for import, listing every problem |

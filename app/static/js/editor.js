@@ -318,7 +318,7 @@ export function showEditor(container, chartRecord) {
     toolbar.replaceChildren(...items.flat().filter((el) => el != null));
   }
 
-  // Print orientation is saved with the chart; the page-bottom guide follows it.
+  // Print orientation is saved with the chart; the page edges follow it.
   const orientBtns = ORIENTATIONS.map((o) =>
     h("button", { class: "btn", "data-orientation": o, title: `Print ${o}`, onclick: () => setOrientation(o) },
       o[0].toUpperCase() + o.slice(1)));

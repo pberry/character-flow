@@ -80,8 +80,16 @@ The rows of the chart, top to bottom, in list order. There must be at least one.
 - `x` and `y` are the box's top-left corner in pixels. **`y` is measured from the top of the box's own lane**, not
   the page, so a box at `y: 20` sits near the top of its lane, whatever lane that is. A lane grows taller to fit its
   boxes.
-- `x` is at least `20`, and `x + w` is at most `980`. When `sidebar` isn't null, `x + w` is at most `780`. The flow
-  reads left to right, so put a box that follows another to its right.
+- `x` is at least `20`. The most `x + w` can be depends on `orientation` and on whether there's a `sidebar`:
+
+  | `orientation` | `sidebar` is null | with a `sidebar` |
+  | --- | --- | --- |
+  | `landscape` | `980` | `780` |
+  | `portrait` | `700` | `500` |
+
+  A portrait chart with a box past its limit still imports, up to the landscape limit, but the whole chart prints
+  about a quarter smaller. Start a new row in the lane instead.
+- The flow reads left to right, so put a box that follows another to its right.
 - `y` is at least `10`.
 - Keep `x`, `y`, `w` and `h` on a 10-pixel grid.
 - A new box is usually `160` × `70`. The minimum is `60` × `30`. Diamonds read best at least `160` × `90`, stars at
@@ -144,7 +152,8 @@ Item `count` runs from 0 to 20 tick circles. `color` is optional.
 
 ### orientation
 
-The printed page: `landscape` or `portrait`.
+The printed page: `landscape` or `portrait`. Portrait is narrower, so its boxes have to end sooner (see the box
+limits above). When changing a chart from landscape to portrait, move the boxes past the portrait limit to a new row.
 
 ## Making changes
 
