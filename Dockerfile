@@ -5,9 +5,9 @@ COPY --from=ghcr.io/astral-sh/uv:0.11.14@sha256:1025398289b62de8269e70c45b91ffa3
 # Litestream streams the database to object storage on Fly.io (see litestream.yml).
 # Release assets call amd64 "x86_64".
 # Update both SHA-256s with the version, from the release's checksums.txt.
-ARG LITESTREAM_VERSION=0.5.17
-ARG LITESTREAM_SHA256_X86_64=cfb371176d164437ae869f8351cfde49bd1804ae71c61923f75c9cba9c9c006d
-ARG LITESTREAM_SHA256_ARM64=f8ca4a050095c1efbda2c4365172e61bf9d955ea0d9ac42f448b52e51819baa5
+ARG LITESTREAM_VERSION=0.5.21
+ARG LITESTREAM_SHA256_X86_64=c6bf22d41d4d33a1b7bdcab72babba74f412d20b3404ac4079dd32902c914cb6
+ARG LITESTREAM_SHA256_ARM64=9633042e7586712b44412c8e4326175cb27ffd23f44696a2cea82100685be066
 ARG TARGETARCH
 RUN set -e; \
     case "$TARGETARCH" in \

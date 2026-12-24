@@ -11,6 +11,10 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
   on page 1. The editor marks where each printed page ends. Charts that fit on one page print as before
   ([#45](https://github.com/pberry/character-flow/issues/45)).
 
+### Changed
+- Litestream, which backs up the hosted database, is updated from 0.5.17 to 0.5.21
+  ([#44](https://github.com/pberry/character-flow/issues/44)).
+
 ## [1.9.0] - 2026-11-09
 
 ### Added
