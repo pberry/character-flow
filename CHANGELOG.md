@@ -5,6 +5,14 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.1] - 2026-12-29
+
+### Fixed
+- **A tick count or badge text goes to the box it was typed for.** Clicking another box straight from the field used to
+  put the tick count on that box instead, and drop the badge text.
+- Backspace, Delete, and the arrow keys no longer change the chart behind the Links dialog.
+- Enter on a focused toolbar button presses it, instead of opening the selected box's text.
+
 ## [1.12.0] - 2026-12-29
 
 ### Added

@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.0**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.1**.
 
 ## Problem
 
@@ -295,6 +295,8 @@ Shipped in v1.11.0: a release notes page for players.
 Shipped in v1.11.1: one malformed chart can no longer break the stats page.
 
 Shipped in v1.12.0: failed saves try again, and leaving the editor never drops unsaved changes without asking.
+
+Shipped in v1.12.1: toolbar fields and keyboard shortcuts no longer change the wrong box.
 
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature

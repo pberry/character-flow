@@ -1172,3 +1172,60 @@ def test_text_being_typed_is_covered_by_saving(page: Page, live_server):
     page.on("dialog", on_dialog)
     page.reload()
     assert warnings == ["beforeunload"]
+
+
+def open_chart_with_two_boxes(page, base):
+    """Returns the edit key and the ids of the Greataxe and Rage boxes."""
+    chart_id = open_chart_with_box(page, base)
+    page.locator(".card", has_text="Rage").first.click()
+    first, second = chart_data_after_save(page, base, chart_id)["boxes"]
+    assert first["text"].startswith("Greataxe") and second["text"].startswith("Rage")
+    return chart_id, first["id"], second["id"]
+
+
+def test_toolbar_fields_apply_to_the_box_they_were_typed_for(page: Page, live_server):
+    chart_id, axe, rage = open_chart_with_two_boxes(page, live_server)
+
+    def saved():
+        return {b["id"]: b for b in chart_data_after_save(page, live_server, chart_id)["boxes"]}
+
+    # Clicking another box straight from the field, with no Enter or Tab first.
+    page.mouse.click(*box_center(page, axe))
+    page.get_by_label("Tick circles").fill("5")
+    page.mouse.click(*box_center(page, rage))
+    boxes = saved()
+    assert boxes[axe]["count"] == 5
+    assert "count" not in boxes[rage]
+    # The click still selected the other box.
+    expect(page.get_by_label("Tick circles")).to_have_value("")
+
+    page.once("dialog", lambda d: d.accept("1 Rage"))
+    page.get_by_role("button", name="Add cost badge").click()
+    page.locator(f'[data-box="{rage}"] [data-badge]').click()
+    page.get_by_label("Badge text").fill("2 Rage")
+    page.mouse.click(*box_center(page, axe))
+    boxes = saved()
+    assert [b["text"] for b in boxes[rage]["badges"]] == ["2 Rage"]
+    assert not boxes[axe].get("badges")
+
+
+def test_shortcuts_leave_dialogs_and_buttons_alone(page: Page, live_server):
+    _, axe, _ = open_chart_with_two_boxes(page, live_server)
+    page.mouse.click(*box_center(page, axe))
+    page.get_by_role("button", name="Links").click()
+    page.get_by_role("button", name="Done").focus()
+    page.keyboard.press("Backspace")
+    page.keyboard.press("Delete")
+    page.keyboard.press("ArrowRight")
+    expect(page.locator("[data-box]")).to_have_count(2)
+    expect(page.locator(".status")).to_have_text("Saved")
+    page.keyboard.press("Enter")
+    expect(page.locator("dialog")).to_have_count(0)
+
+    # Enter presses the focused button; it doesn't edit the selected box.
+    page.get_by_role("button", name="Fit").focus()
+    page.keyboard.press("Enter")
+    expect(page.locator(".box-editor")).to_have_count(0)
+    # Delete still removes the box after a toolbar button was used.
+    page.keyboard.press("Delete")
+    expect(page.locator("[data-box]")).to_have_count(1)
