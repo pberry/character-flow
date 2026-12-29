@@ -26,17 +26,25 @@ def _dicts(value):
     return [v for v in _list(value) if isinstance(v, dict)]
 
 
+def _strings(values):
+    """Only the strings: a list or dict can't be counted, since it isn't hashable."""
+    return [v for v in values if isinstance(v, str)]
+
+
 def _level(character):
     value = character.get("level")
-    if isinstance(value, str) and value.strip().isdigit():
-        value = int(value)
+    if isinstance(value, str):
+        try:
+            value = int(value)
+        except ValueError:
+            return None
     if isinstance(value, int) and not isinstance(value, bool) and 1 <= value <= 20:
         return value
     return None
 
 
 def _badges(items):
-    return [b.get("type") for item in items for b in _dicts(item.get("badges"))]
+    return _strings(b.get("type") for item in items for b in _dicts(item.get("badges")))
 
 
 def _positive(n):
@@ -110,7 +118,7 @@ def compute(conn, today=None):
         boxes.append(len(chart_boxes))
         arrows.append(len(chart_edges))
         lanes.append(len(chart_lanes))
-        shapes.update(b.get("shape", "rect") for b in chart_boxes)
+        shapes.update(_strings(b.get("shape", "rect") for b in chart_boxes))
         chart_badges = _badges(chart_boxes) + _badges(chart_lanes) + _badges(items)
         badges.update(chart_badges)
         features["Tracker column"] += sidebar is not None

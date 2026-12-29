@@ -81,6 +81,21 @@ def test_odd_data_is_skipped_not_fatal(app, client):
     assert client.get("/stats").status_code == 200
 
 
+@pytest.mark.parametrize("data", [
+    {"boxes": [{"shape": []}]},
+    {"boxes": [{"shape": {}}]},
+    {"boxes": [{"badges": [{"type": {}}]}]},
+    {"character": {"level": "²"}},
+    {"character": {"level": "9" * 5000}},
+], ids=["list shape", "dict shape", "dict badge type", "superscript level", "huge level"])
+def test_one_malformed_chart_does_not_break_the_page(client, data):
+    create(client, "Bad", data)
+    create(client, "Good", chart())
+    resp = client.get("/stats")
+    assert resp.status_code == 200
+    assert b"Diamond" in resp.data
+
+
 def test_page_shows_nothing_players_typed(client):
     for i in range(10):
         create(client, "Brakka the Bold", chart(cls="Barbarian", edges=[{"id": "e1", "label": "Only if raging"}]))
