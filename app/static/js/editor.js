@@ -11,11 +11,19 @@ import { renderPalette } from "./palette.js";
 import { buildPrintSheet } from "./print.js";
 import { downloadChart } from "./transfer.js";
 import { rememberChart } from "./recent.js";
+import { createSaver } from "./saving.js";
 import { SHAPES, shapePathD } from "./shapes.js";
 import { MAX_COUNT, getItem, getSection } from "./sidebar.js";
 import { GROUP_STYLES, getGroup } from "./groups.js";
 
-const AUTOSAVE_MS = 2000;
+// What the top bar says about each state of the saver (see saving.js).
+const SAVE_STATUS = {
+  saved: () => "Saved",
+  unsaved: () => "Unsaved changes",
+  saving: () => "Saving…",
+  retrying: () => "Not saved. Trying again…",
+  failed: (reason) => `Save failed: ${reason}. Export keeps a copy.`,
+};
 // Arrow keys nudge the selected boxes one grid step; Shift moves five.
 const NUDGE = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] };
 const NUDGE_BIG = 5 * GRID;
@@ -92,54 +100,34 @@ function countInput(canvas, count) {
   return [h("span", { class: "label" }, "Tick circles"), input];
 }
 
-// Returns a cleanup function that flushes pending saves and unhooks listeners.
+// Returns { leave, close }. `leave` saves what's left and says whether everything
+// was saved; the editor keeps working until `close` unhooks it.
 export function showEditor(container, chartRecord) {
   const chart = chartRecord.data;
-  let dirty = false;
-  let timer = null;
-  let saving = Promise.resolve();
-
   const status = h("span", { class: "status" }, "Saved");
   const nameEl = h("h1", { class: "chart-name", title: "Click to rename" }, chartRecord.name);
   const toolbar = h("div", { class: "toolbar" });
   const palette = h("aside", { class: "palette" });
   const wrap = h("div", { class: "canvas-wrap" });
 
-  function setStatus(text, cls = "") {
-    status.textContent = text;
-    status.className = `status ${cls}`;
-  }
-
-  function save() {
-    clearTimeout(timer);
-    saving = saving.then(async () => {
-      if (!dirty) return;
-      dirty = false;
-      setStatus("Saving…");
-      try {
-        rememberChart(await api.updateChart(chartRecord.edit_key, { data: chart }));
-        setStatus(dirty ? "Unsaved changes" : "Saved");
-      } catch (err) {
-        dirty = true;
-        setStatus(`Save failed: ${err.message}`, "error");
-      }
-    });
-    return saving;
-  }
-
-  function markDirty() {
-    dirty = true;
-    setStatus("Unsaved changes");
-    clearTimeout(timer);
-    timer = setTimeout(save, AUTOSAVE_MS);
-  }
+  const saver = createSaver(chart, {
+    async send(fields) {
+      const updated = await api.updateChart(chartRecord.edit_key, fields);
+      rememberChart(updated);
+      return updated;
+    },
+    onState({ kind, reason = "" }) {
+      status.textContent = SAVE_STATUS[kind](reason);
+      status.title = reason;
+      status.classList.toggle("error", kind === "retrying" || kind === "failed");
+    },
+  });
 
   async function rename() {
     const name = window.prompt("Rename chart:", chartRecord.name);
     if (!name || !name.trim() || name.trim() === chartRecord.name) return;
     try {
-      const updated = await api.updateChart(chartRecord.edit_key, { name: name.trim() });
-      rememberChart(updated);
+      const updated = await saver.rename(name.trim());
       chartRecord.name = updated.name;
       nameEl.textContent = updated.name;
     } catch (err) {
@@ -358,7 +346,7 @@ export function showEditor(container, chartRecord) {
       h("button", { class: "btn", title: "Zoom out", onclick: () => canvas.zoomBy(1 / 1.2) }, "−"),
       h("button", { class: "btn", title: "Zoom in", onclick: () => canvas.zoomBy(1.2) }, "+"),
       h("button", { class: "btn", onclick: () => canvas.fitView() }, "Fit"),
-      h("button", { class: "btn", onclick: () => { dirty = true; save(); } }, "Save"),
+      h("button", { class: "btn", onclick: () => saver.saveNow() }, "Save"),
       ...orientBtns,
       h("button", { class: "btn primary", onclick: print }, "Print"),
     ),
@@ -369,8 +357,9 @@ export function showEditor(container, chartRecord) {
   container.replaceChildren(editorEl);
 
   const canvas = new Canvas(wrap, chart, {
-    onChange: ({ keepToolbar = false } = {}) => { markDirty(); if (!keepToolbar) renderToolbar(canvas.selection); },
+    onChange: ({ keepToolbar = false } = {}) => { saver.edited(); if (!keepToolbar) renderToolbar(canvas.selection); },
     onSelect: (sel) => renderToolbar(sel),
+    onTyping: (typing) => saver.setTyping(typing),
   });
   renderPalette(palette, chart.character, (item) => canvas.addCard(item));
   renderToolbar(null);
@@ -379,8 +368,9 @@ export function showEditor(container, chartRecord) {
   function onKey(e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
-      dirty = true;
-      save();
+      // Leaving a text field keeps what was typed in it.
+      if (e.target.matches?.("input, textarea")) e.target.blur();
+      saver.saveNow();
       return;
     }
     const tag = e.target.tagName;
@@ -404,20 +394,29 @@ export function showEditor(container, chartRecord) {
     buildPrintSheet(document.getElementById("print-sheet"), chartRecord);
   }
   function onBeforeUnload(e) {
-    if (dirty) {
-      save();
+    canvas.finishEdit(true);
+    if (saver.hasUnsaved()) {
+      saver.settle();
       e.preventDefault();
     }
   }
+  const onOnline = () => saver.retryNow();
   document.addEventListener("keydown", onKey);
   window.addEventListener("beforeprint", onBeforePrint);
   window.addEventListener("beforeunload", onBeforeUnload);
+  window.addEventListener("online", onOnline);
 
-  return async () => {
-    document.removeEventListener("keydown", onKey);
-    window.removeEventListener("beforeprint", onBeforePrint);
-    window.removeEventListener("beforeunload", onBeforeUnload);
-    canvas.finishEdit(true);
-    await save();
+  return {
+    leave() {
+      canvas.finishEdit(true);
+      return saver.settle();
+    },
+    close() {
+      document.removeEventListener("keydown", onKey);
+      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      window.removeEventListener("online", onOnline);
+      saver.close();
+    },
   };
 }

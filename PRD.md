@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.11.1**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.0**.
 
 ## Problem
 
@@ -85,7 +85,13 @@ build a character-specific combat flowchart and print it to keep at the table.
 
 ### Saving and links
 - Charts are saved in SQLite. Names don't have to be unique. Charts can be renamed, duplicated, and deleted.
-- Changes autosave 2 seconds after the last edit. Ctrl/Cmd+S saves immediately.
+- Changes autosave 2 seconds after the last edit. Ctrl/Cmd+S saves immediately, even while typing.
+- **Unsaved changes are never dropped silently.** They include text still being typed and a save still in progress.
+  Leaving the editor saves them first, and asks before leaving without them if that fails or takes over 5 seconds.
+  Reloading or closing the tab warns.
+- A failed save tries again by itself when the cause can clear up (offline, a dropped connection, a server error):
+  after 5 seconds, then twice as long each time up to a minute, and at once when the browser is back online. Other
+  failures (the chart was deleted or is too large) show the reason and suggest Export.
 - Each chart has an **edit link** and a **view link**, both with 128-bit random keys in the URL fragment. The
   edit link reads, saves, renames, and deletes; the view link only reads, prints, and copies. Only a hash of the
   edit key is stored. Unknown keys get a 404.
@@ -250,6 +256,8 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-24 | One smallest printed text size, about 6pt, before a chart splits onto more pages, in every mode | The 70% limit is relative, so wide portrait could have printed at about 4.7pt, against the readability goal |
 | 2026-12-24 | "Tracker column" is the one name for the column left of the lanes; the file format keeps its `sidebar` field ([#51](https://github.com/pberry/character-flow/issues/51)) | The app and docs used three names for it. Renaming the field would stop older files importing |
 | 2026-12-24 | Release notes are a hand-written static page covering feature releases, not generated from the changelog and not limited to semver majors | Owner's request for a public page. The changelog is written for developers and lists everything; players want the highlights. By semver only 1.0.0 is a major release, so "major" here means it gave players something new. A test checks each version and date against the changelog |
+| 2026-12-29 | Leaving the editor with changes that can't be saved asks first, rather than blocking or keeping a copy in the browser | Changes were lost without a word, the worst failure the app can have. Blocking would trap a player whose chart was deleted or is too large to ever save. A browser copy is safer still but needs rules for when it and the server disagree, so it's a separate issue ([#58](https://github.com/pberry/character-flow/issues/58)) |
+| 2026-12-29 | Failed saves retry by themselves only when the cause can clear up | Being offline or a server error passes, and players shouldn't have to notice. A deleted or too-large chart would only be refused again, so the player is told why instead |
 
 ## Roadmap
 
@@ -286,6 +294,8 @@ Shipped in v1.11.0: a release notes page for players.
 
 Shipped in v1.11.1: one malformed chart can no longer break the stats page.
 
+Shipped in v1.12.0: failed saves try again, and leaving the editor never drops unsaved changes without asking.
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
@@ -294,6 +304,8 @@ Tracked as GitHub issues:
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
+- [#58](https://github.com/pberry/character-flow/issues/58) Keep a copy of unsaved changes in the browser when a save fails
+- [#59](https://github.com/pberry/character-flow/issues/59) Warn when the same chart is being edited in two places
 
 ## Constraints
 
