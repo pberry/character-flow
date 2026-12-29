@@ -1101,3 +1101,74 @@ def test_stats_page_from_home_footer(page: Page, live_server):
     page.goto(live_server)
     page.locator(".site-footer").get_by_role("link", name="Stats").click()
     expect(page.get_by_role("heading", name="Stats", exact=True)).to_be_visible()
+
+
+def open_chart_with_box(page, base):
+    """A saved chart with one box, open in the editor. Returns its edit key."""
+    chart_id = create_character(page, base)
+    page.locator(".card", has_text="Greataxe").first.click()
+    page.get_by_role("button", name="Save").click()
+    expect(page.locator(".status")).to_have_text("Saved")
+    return chart_id
+
+
+def test_leaving_after_a_failed_save_asks_first(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    editor_url = page.url
+    asked = []
+    answer = {"leave": False}
+
+    def on_dialog(d):
+        asked.append(d.message)
+        d.accept() if answer["leave"] else d.dismiss()
+    page.on("dialog", on_dialog)
+
+    page.context.set_offline(True)
+    page.locator(".card", has_text="Rage").first.click()
+    page.get_by_role("link", name="Home").click()
+    expect(page.locator(".status")).to_have_text("Not saved. Trying again…")
+    page.wait_for_url(editor_url)
+    assert asked == ["Your last changes aren't saved. Leave without them?"]
+    expect(page.locator("[data-box]")).to_have_count(2)
+
+    # Back online, the edit saves itself, and leaving no longer asks.
+    page.context.set_offline(False)
+    expect(page.locator(".status")).to_have_text("Saved")
+    assert len(chart_data(live_server, chart_id)["boxes"]) == 2
+    page.get_by_role("link", name="Home").click()
+    expect(page.get_by_label("New chart name")).to_be_visible()
+    assert len(asked) == 1
+
+    # Leaving anyway drops the edit.
+    page.goto(editor_url)
+    expect(page.locator("[data-box]")).to_have_count(2)
+    answer["leave"] = True
+    page.context.set_offline(True)
+    page.locator(".card", has_text="Rage").first.click()
+    page.get_by_role("link", name="Home").click()
+    expect(page.get_by_label("New chart name")).to_be_visible()
+    assert len(asked) == 2
+    page.context.set_offline(False)
+    assert len(chart_data(live_server, chart_id)["boxes"]) == 2
+
+
+def test_text_being_typed_is_covered_by_saving(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    page.locator("[data-box]").first.dblclick()
+    page.locator(".box-editor").fill("Greataxe, reckless")
+    expect(page.locator(".status")).to_have_text("Unsaved changes")
+    page.keyboard.press("ControlOrMeta+s")
+    expect(page.locator(".status")).to_have_text("Saved")
+    assert chart_data(live_server, chart_id)["boxes"][0]["text"] == "Greataxe, reckless"
+
+    # Reloading in the middle of typing warns.
+    page.locator("[data-box]").first.dblclick()
+    page.locator(".box-editor").press_sequentially("Half a thought")
+    warnings = []
+
+    def on_dialog(d):
+        warnings.append(d.type)
+        d.accept()
+    page.on("dialog", on_dialog)
+    page.reload()
+    assert warnings == ["beforeunload"]

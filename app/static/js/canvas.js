@@ -306,11 +306,12 @@ export function drawChart(g, chart, layout, opts = {}) {
 }
 
 export class Canvas {
-  constructor(wrap, chart, { onChange = () => {}, onSelect = () => {} } = {}) {
+  constructor(wrap, chart, { onChange = () => {}, onSelect = () => {}, onTyping = () => {} } = {}) {
     this.wrap = wrap;
     this.chart = chart;
     this.onChange = onChange;
     this.onSelect = onSelect;
+    this.onTyping = onTyping; // Whether an open text editor holds text the chart doesn't.
     this.view = { x: HEADER_W + 20, y: 20, k: 1 };
     this.selection = null;
     this.drag = null;
@@ -689,7 +690,10 @@ export class Canvas {
     if (!target || typeof target.text !== "string") return;
     const ta = h("textarea", { class: "box-editor", spellcheck: "false" });
     ta.value = target.text;
+    ta.addEventListener("input", () => this.onTyping(ta.value !== target.text));
     ta.addEventListener("keydown", (e) => {
+      // Save (Ctrl/Cmd+S) is the only editor shortcut that works while typing.
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") return;
       e.stopPropagation();
       if (e.key === "Escape") {
         e.preventDefault();
@@ -719,6 +723,7 @@ export class Canvas {
     } else {
       this.render();
     }
+    this.onTyping(false);
   }
 
   positionEditor() {

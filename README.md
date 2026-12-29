@@ -242,7 +242,7 @@ Back up that file to back up your work.
 | Add a lane | "+ Add lane" under the last lane, or "Add lane below" in the lane toolbar |
 | Delete a lane | Select it and press Delete or use "Delete lane". Its boxes and their arrows go with it (you're asked first). A chart keeps at least one lane |
 | Pan / zoom | Drag empty canvas / mouse wheel or trackpad pinch / the − + buttons. "Fit" frames the whole chart |
-| Save | Autosaves; or Save button / Ctrl+S / Cmd+S |
+| Save | Autosaves; or Save button / Ctrl+S / Cmd+S, even while typing. If a save fails, the top bar says so and whether it will try again; leaving the editor asks before dropping unsaved changes |
 | Print | Print button — prints the chart on one letter page (or several, split between lanes, if it's very tall); choose "Save as PDF" in the dialog for a PDF |
 | Print orientation | Landscape / Portrait buttons next to Print. Saved with the chart; new charts start landscape |
 
@@ -463,7 +463,8 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/model.js` | Pure chart operations (boxes, edges, ids, palette, ability modifiers) |
 | `js/colors.js` | The color swatches and color validation |
 | `js/canvas.js` | SVG rendering and mouse interactions |
-| `js/editor.js` | Editor screen: toolbar, palette, autosave, keyboard shortcuts |
+| `js/editor.js` | Editor screen: toolbar, palette, keyboard shortcuts |
+| `js/saving.js` | Saves the open chart: autosave, one request at a time, retries, and whether anything is unsaved. Never touches the page |
 | `js/intro.js` | Character questionnaire |
 | `js/print.js` | Builds the printed pages |
 | `js/main.js` | Home page and hash routing between home, questionnaire, editor, and view page |
