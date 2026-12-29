@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.11.1] - 2026-12-29
+
+### Fixed
+- The `/stats` page no longer fails for everyone when one chart holds malformed data, such as a box shape that isn't
+  text or a level like "²". Those values are now skipped.
+
 ## [1.11.0] - 2026-12-24
 
 ### Added

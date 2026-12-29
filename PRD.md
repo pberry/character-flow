@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.11.0**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.11.1**.
 
 ## Problem
 
@@ -283,6 +283,8 @@ Shipped in v1.10.0, to make charts readable at the table: tall charts print on s
 everywhere ([#51](https://github.com/pberry/character-flow/issues/51)).
 
 Shipped in v1.11.0: a release notes page for players.
+
+Shipped in v1.11.1: one malformed chart can no longer break the stats page.
 
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
