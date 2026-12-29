@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.0] - 2026-12-29
+
+### Added
+- Failed saves try again by themselves when the cause can clear up (offline, a dropped connection, or a server error),
+  waiting longer each time, and at once when the browser is back online. The status says when that's happening. For
+  other failures it gives the reason and suggests Export.
+- Ctrl/Cmd+S works while typing in a box or toolbar field, and keeps what was typed.
+
+### Fixed
+- **Leaving the editor after a failed save no longer loses changes silently.** The app asks first, and staying keeps
+  everything. It asks after 5 seconds when a save hangs.
+- Reloading or closing the tab warns about text still being typed in a box, and about a save still in progress.
+
 ## [1.11.1] - 2026-12-29
 
 ### Fixed

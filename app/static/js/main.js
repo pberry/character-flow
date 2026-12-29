@@ -13,7 +13,11 @@ import { ChartFileError, problemReport, readChartFile } from "./transfer.js";
 import { showView } from "./view.js";
 
 const app = document.getElementById("app");
-let cleanup = null;
+// The open page, if it needs closing: { close, leave }. `leave` is optional, and
+// says whether everything on the page was saved.
+let page = null;
+let shownHash = "";
+let leaving = false;
 
 // Screenshots or a video for the home page, e.g.
 //   { src: "/static/media/editor.png", alt: "The editor with Meren's chart", caption: "Build the chart" }
@@ -260,7 +264,7 @@ async function showChart(key, intro) {
     });
     return;
   }
-  cleanup = showEditor(app, record);
+  page = showEditor(app, record);
   if (justCreated === key) {
     justCreated = null;
     showLinksDialog(record, { fresh: true });
@@ -276,14 +280,14 @@ async function showViewPage(key) {
     return go("#/");
   }
   record.data = normalizeChart(record.data);
-  cleanup = showView(app, record, {
+  page = { close: showView(app, record, {
     onCopy: async (name) => {
       const chart = await api.copyChart(key, name);
       rememberChart(chart);
       justCreated = chart.edit_key;
       go(`#/edit/${chart.edit_key}`);
     },
-  });
+  }) };
 }
 
 // Example charts ship as static JSON ({name, data}) so they work on any install,
@@ -299,20 +303,36 @@ async function showExamplePage(name) {
     return go("#/");
   }
   record.data = normalizeChart(record.data);
-  cleanup = showView(app, record, {
+  page = { close: showView(app, record, {
     onCopy: async (copyName) => {
       const chart = await api.createChart(copyName, record.data);
       rememberChart(chart);
       justCreated = chart.edit_key;
       go(`#/edit/${chart.edit_key}`);
     },
-  });
+  }) };
 }
 
 async function route() {
-  const previous = cleanup;
-  cleanup = null;
-  if (previous) await previous();
+  // While the open page is still saving, later navigation waits; the address is read again after.
+  if (leaving) return;
+  if (page?.leave) {
+    leaving = true;
+    const saved = await page.leave();
+    leaving = false;
+    if (!saved) {
+      if (location.hash === shownHash) return;
+      if (!window.confirm("Your last changes aren't saved. Leave without them?")) {
+        // The address already points at the next page. Adding an entry, rather
+        // than going back, works however they tried to leave.
+        history.pushState(null, "", shownHash);
+        return;
+      }
+    }
+  }
+  page?.close();
+  page = null;
+  shownHash = location.hash;
 
   const edit = location.hash.match(/^#\/edit\/([\w-]+)(\/intro)?$/);
   if (edit) return showChart(edit[1], Boolean(edit[2]));

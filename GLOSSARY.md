@@ -22,3 +22,7 @@ _Avoid_: Legacy portrait chart
 **Tracker column**:
 The optional column left of the lanes for what isn't part of the turn, such as gear, resource pools, and conditions.
 _Avoid_: Side column, sidebar
+
+**Unsaved changes**:
+Edits to a chart that the server hasn't confirmed, including text still being typed and a save still in progress.
+_Avoid_: Dirty, pending edits
