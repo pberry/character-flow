@@ -375,6 +375,9 @@ export function showEditor(container, chartRecord) {
     }
     const tag = e.target.tagName;
     if (tag === "INPUT" || tag === "TEXTAREA" || e.target.isContentEditable) return;
+    // The chart behind an open dialog stays as it is, and Enter presses a focused button or link.
+    if (document.querySelector("dialog[open]")) return;
+    if (e.key === "Enter" && (tag === "BUTTON" || tag === "A")) return;
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       canvas.deleteSelection();

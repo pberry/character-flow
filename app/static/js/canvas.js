@@ -765,6 +765,9 @@ export class Canvas {
   pointerDown(e) {
     if (e.button !== 0) return;
     if (this.editing) this.finishEdit(true);
+    // A toolbar field commits to whatever is selected, so it has to do that
+    // before this click selects something else.
+    if (document.activeElement?.matches("input")) document.activeElement.blur();
     const pt = this.toWorld(e.clientX, e.clientY);
     const t = e.target;
     const ghostEl = t.closest("[data-ghost]");
