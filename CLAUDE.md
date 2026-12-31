@@ -19,7 +19,9 @@ Before tagging a release, check all of these documents against what shipped.
 
 ## Workflow
 
-- Small commits and semver tags (`vX.Y.Z`). Track follow-up work as GitHub issues (`gh issue create`).
+- Module map: `README.md` → "Project layout" says what every file does. Read it before opening source files.
+- Pushing a `vX.Y.Z` tag deploys to characterflow.app. Push `main`, wait for CI to pass, then ask before tagging.
+- Small commits. Track follow-up work as GitHub issues (`gh issue create`).
 - Tests are required: `uv run pytest` (API and Playwright e2e) and `npm test` (pure JS). Both must pass before a
   commit.
 - Boring technology: Flask, sqlite3, vanilla ES modules, and SVG. No frontend build step.

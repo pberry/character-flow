@@ -346,6 +346,10 @@ Tracked as GitHub issues:
 - [#58](https://github.com/pberry/character-flow/issues/58) Keep a copy of unsaved changes in the browser when a save fails
 - [#59](https://github.com/pberry/character-flow/issues/59) Warn when the same chart is being edited in two places
 - [#64](https://github.com/pberry/character-flow/issues/64) Questionnaire: leaving it part-way drops the answers without asking
+- [#74](https://github.com/pberry/character-flow/issues/74) Bug: questionnaire text typed after a failed save can be lost
+- [#75](https://github.com/pberry/character-flow/issues/75) Bug: clicking a suggested arrow while a field is open can add a different one
+- [#76](https://github.com/pberry/character-flow/issues/76) Bug: a badge can be mixed up with another thing's when an imported lane and box share an id
+- [#77](https://github.com/pberry/character-flow/issues/77) Bug: renaming a chart during an autosave can restore older data
 
 ## Constraints
 

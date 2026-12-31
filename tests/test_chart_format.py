@@ -10,7 +10,7 @@ from pathlib import Path
 import pytest
 from jsonschema import Draft202012Validator
 
-from app import create_app
+from app import create_app, stats
 
 ROOT = Path(__file__).resolve().parent.parent
 STATIC = ROOT / "app" / "static"
@@ -33,6 +33,13 @@ def app(tmp_path):
 @pytest.fixture
 def client(app):
     return app.test_client()
+
+
+def test_the_stats_page_counts_every_shape_and_badge_type():
+    """stats.py lists them by hand and skips any it doesn't know."""
+    defs = SCHEMA["$defs"]
+    assert list(stats.SHAPES) == defs["box"]["properties"]["shape"]["enum"]
+    assert list(stats.BADGES) == defs["badge"]["properties"]["type"]["enum"]
 
 
 def errors(file):
