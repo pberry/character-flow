@@ -173,3 +173,9 @@ export function badgeOverhang(box, opts) {
   }
   return { top, right, bottom, left };
 }
+
+// The area a placed box covers, with its badges.
+export function badgedArea(box) {
+  const o = badgeOverhang(box);
+  return { id: box.id, x: box.x - o.left, y: box.y - o.top, w: box.w + o.left + o.right, h: box.h + o.top + o.bottom };
+}

@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   BADGE_TYPES, badgeType, badgeSize, badgePathD, layoutBadges, wrapText, badgeOverhang,
-  addBadge, updateBadge, removeBadge, normalizeBadges, setBadgeColor, badgeFill,
+  addBadge, updateBadge, removeBadge, normalizeBadges, setBadgeColor, badgeFill, badgedArea,
 } from "../../app/static/js/badges.js";
 import { nearestOutlinePoint, shapePoints } from "../../app/static/js/shapes.js";
 
@@ -153,4 +153,17 @@ test("badges can have their own color, or fall back to their type's", () => {
     normalizeBadges([{ type: "cost", text: "1", color: "#fecaca" }, { type: "cost", text: "2", color: "blue" }]),
     [{ type: "cost", text: "1", color: "#fecaca" }, { type: "cost", text: "2" }],
   );
+});
+
+test("badgedArea is the box's own area, grown to hold its badges", () => {
+  const box = { id: "b1", x: 100, y: 100, w: 160, h: 70, shape: "rect" };
+  assert.deepEqual(badgedArea(box), { id: "b1", x: 100, y: 100, w: 160, h: 70 });
+  const badges = Array(3).fill({ type: "cost", text: "1" });
+  const area = badgedArea({ ...box, badges });
+  const o = badgeOverhang({ ...box, badges });
+  assert.ok(Math.max(o.left, o.right) > 60, "stacked badges stick out a long way");
+  assert.equal(area.x, 100 - o.left);
+  assert.equal(area.x + area.w, 260 + o.right);
+  assert.equal(area.y, 100 - o.top);
+  assert.equal(area.y + area.h, 170 + o.bottom);
 });

@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.5**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.6**.
 
 ## Problem
 
@@ -263,6 +263,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-30 | Every text and number field in the editor follows the same rules: leaving, printing, and saving finish it, Escape drops what was typed, and a blank required name goes back to the old one | Each caller decided for itself what to do with typing, so two releases in a row fixed some cases and missed others, and toolbar text could still be lost. One module (`open-field.js`) now owns the rules. The questionnaire has no autosave, so it's a separate question ([#64](https://github.com/pberry/character-flow/issues/64)) |
 | 2026-12-30 | Finishing a toolbar field doesn't rebuild the toolbar, unless the selection changes | Rebuilding replaced the button being clicked, so the click did nothing |
 | 2026-12-30 | Stored charts from a newer version are refused, before any newer version exists ([#69](https://github.com/pberry/character-flow/issues/69)) | A tab left open since before an update would drop what it doesn't know and save the rest over the chart. Tabs already running old code can't be fixed later, so the check has to be out well ahead of version 3 |
+| 2026-12-30 | Clicking a covered box saves it in front; clicking a box that nothing covers isn't an edit ([#66](https://github.com/pberry/character-flow/issues/66)) | What's saved and printed has to match the screen. Counting every click as an edit would save charts nobody changed, and could overwrite another tab's work |
 
 ## Roadmap
 
@@ -311,6 +312,8 @@ Shipped in v1.12.4: a box resize the browser cancels puts the old size back.
 
 Shipped in v1.12.5: a page that loads slowly no longer opens over the one the player went to instead.
 
+Shipped in v1.12.6: bringing a covered box to the front is saved.
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
@@ -323,7 +326,6 @@ Tracked as GitHub issues:
 - [#58](https://github.com/pberry/character-flow/issues/58) Keep a copy of unsaved changes in the browser when a save fails
 - [#59](https://github.com/pberry/character-flow/issues/59) Warn when the same chart is being edited in two places
 - [#64](https://github.com/pberry/character-flow/issues/64) Questionnaire: leaving it part-way drops the answers without asking
-- [#66](https://github.com/pberry/character-flow/issues/66) Clicking a box brings it to the front, but the new order isn't saved
 
 ## Constraints
 

@@ -2,13 +2,13 @@
 
 import { h, s } from "./dom.js";
 import {
-  SIDES, anchor, boxAt, edgePoints, nearestSide, pathD,
+  SIDES, anchor, boxAt, edgePoints, isCovered, nearestSide, pathD,
   polylineMidpoint, routePoints, suggestEdges,
 } from "./geometry.js";
 import { HEADER_BADGES, HEADER_W, SLOT_GAP_X, boxMaxRight, endOfLane, findSlot, layoutBounds, layoutChart, laneAt, printPages } from "./layout.js";
 import * as M from "./model.js";
 import { createOpenField } from "./open-field.js";
-import { BADGE_FONT, LINE_H, addBadge, badgePathD, badgeType, layoutBadges, removeBadge, setBadgeColor, updateBadge } from "./badges.js";
+import { BADGE_FONT, LINE_H, addBadge, badgePathD, badgeType, badgedArea, layoutBadges, removeBadge, setBadgeColor, updateBadge } from "./badges.js";
 import { shapePathD, textArea } from "./shapes.js";
 import { TICK_R, layoutTicks } from "./ticks.js";
 import * as T from "./sidebar.js";
@@ -825,7 +825,12 @@ export class Canvas {
       const box = this.absBox(boxEl.dataset.box);
       // Clicking a badge selects it; dragging it still moves the box.
       this.select(onBadge ? { type: "badge", owner: box.id, index: badgeIndex } : { type: "box", id: box.id });
-      M.bringToFront(this.chart, box.id);
+      // Uncovering a box is an edit, so it's saved. Not through changed(): a second
+      // click still has to count as a double-click.
+      if (isCovered(this.layout.boxes.map(badgedArea), box.id)) {
+        M.bringToFront(this.chart, box.id);
+        this.onChange({ keepToolbar: true });
+      }
       this.drag = {
         type: "move", id: box.id, dx: pt.x - box.x, dy: pt.y - box.y,
         x: box.x, y: box.y, w: box.w, h: box.h, lanes: this.layout.lanes, moved: false,
@@ -888,6 +893,8 @@ export class Canvas {
       if (nx === d.x && ny === d.y) return;
       d.x = nx;
       d.y = ny;
+      // It may be dragged over any other box. Dropping it reports the edit.
+      if (!d.moved) M.bringToFront(this.chart, d.id);
       d.moved = true;
     } else if (d.type === "resize") {
       M.resizeBox(this.chart, d.id, d.w + pt.x - d.start.x, d.h + pt.y - d.start.y, d.maxRight);

@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.6] - 2026-12-30
+
+### Fixed
+- Clicking a box that's partly covered by another brings it to the front and now saves that, so the chart reloads and
+  prints the way it looked. The new order used to be lost unless something else changed too
+  ([#66](https://github.com/pberry/character-flow/issues/66)).
+
 ## [1.12.5] - 2026-12-30
 
 ### Fixed

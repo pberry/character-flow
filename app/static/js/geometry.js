@@ -225,3 +225,12 @@ export function fitViewBox(bbox, aspect, { padding = 30, minWidth = 900 } = {}) 
   else w = h * aspect;
   return { x: bbox.x - padding, y: bbox.y - padding, w, h };
 }
+
+// Whether a box drawn later (nearer the front) overlaps this one.
+export function isCovered(boxes, id) {
+  const i = boxes.findIndex((b) => b.id === id);
+  if (i < 0) return false;
+  const a = boxes[i];
+  return boxes.slice(i + 1).some((b) =>
+    a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h);
+}
