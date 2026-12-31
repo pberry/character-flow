@@ -52,12 +52,24 @@ export function defaultCharacter() {
 // The format of a chart's data. See transfer.js before changing it: exported
 // files must keep importing, and stored charts would need upgrading too.
 export const CHART_VERSION = 2;
+export const isNewerVersion = (version) => version > CHART_VERSION;
 
 export function newChart(character = defaultCharacter()) {
   return { version: CHART_VERSION, character, lanes: defaultLanes(), boxes: [], edges: [], sidebar: null, groups: [], orientation: "landscape" };
 }
 
-// Fill in anything missing from older or hand-edited data.
+// A chart that's already stored (or shipped as an example), ready to use. Throws an
+// Error that can be shown to the player when only newer code can read it: a tab left
+// open since before an update would drop what it doesn't know, then save the rest.
+export function openChart(data) {
+  if (isNewerVersion(data?.version)) {
+    throw new Error("This chart was saved by a newer version of Character Flow. Reload this page, then open the chart again.");
+  }
+  return normalizeChart(data);
+}
+
+// Fill in anything missing from older or hand-edited data. Fields this code doesn't
+// know are kept, on every part of the chart: a later release may have added them.
 export function normalizeChart(data) {
   const chart = { ...newChart(), ...(data || {}) };
   chart.character = { ...defaultCharacter(), ...(chart.character || {}) };

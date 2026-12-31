@@ -7,7 +7,7 @@ import { h } from "./dom.js";
 import { showEditor } from "./editor.js";
 import { renderIntro } from "./intro.js";
 import { showLinksDialog } from "./links.js";
-import { newChart, normalizeChart } from "./model.js";
+import { newChart, openChart } from "./model.js";
 import { forgetChart, loadRecent, rememberChart } from "./recent.js";
 import { ChartFileError, problemReport, readChartFile } from "./transfer.js";
 import { showView } from "./view.js";
@@ -245,13 +245,13 @@ async function showChart(key, intro) {
   let record;
   try {
     record = await api.getChart(key);
+    rememberChart(record);
+    record.data = openChart(record.data);
   } catch (err) {
     if (err.status === 404) forgetChart(key);
     alert(err.status === 404 ? "That chart link doesn't work. The chart may have been deleted." : `Couldn't open chart: ${err.message}`);
     return go("#/");
   }
-  rememberChart(record);
-  record.data = normalizeChart(record.data);
 
   if (intro) {
     renderIntro(app, record, {
@@ -275,11 +275,11 @@ async function showViewPage(key) {
   let record;
   try {
     record = await api.viewChart(key);
+    record.data = openChart(record.data);
   } catch (err) {
     alert(err.status === 404 ? "That chart link doesn't work. The chart may have been deleted." : `Couldn't open chart: ${err.message}`);
     return go("#/");
   }
-  record.data = normalizeChart(record.data);
   page = { close: showView(app, record, {
     onCopy: async (name) => {
       const chart = await api.copyChart(key, name);
@@ -298,11 +298,11 @@ async function showExamplePage(name) {
     const resp = await fetch(`/static/examples/${name}.json`);
     if (!resp.ok) throw new Error(resp.status === 404 ? "There's no example by that name." : resp.statusText);
     record = await resp.json();
+    record.data = openChart(record.data);
   } catch (err) {
     alert(`Couldn't open the example: ${err.message}`);
     return go("#/");
   }
-  record.data = normalizeChart(record.data);
   page = { close: showView(app, record, {
     onCopy: async (copyName) => {
       const chart = await api.createChart(copyName, record.data);

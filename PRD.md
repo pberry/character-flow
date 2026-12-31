@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.2**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.3**.
 
 ## Problem
 
@@ -110,6 +110,8 @@ build a character-specific combat flowchart and print it to keep at the table.
 - **Every exported file must keep importing, forever.** The chart's `version` is the file's version. Optional new
   fields need no bump; a breaking change bumps `CHART_VERSION` and adds an upgrade from the old version, for files
   and for charts already stored. A frozen version 2 fixture test fails if that's skipped.
+- **Older code never opens a newer chart**, from a file, a link, or an example. It says to reload instead. Fields it
+  doesn't know in a chart of its own version are kept, on every part of the chart.
 
 ### Editing with an AI chatbot
 - A player can export a chart, give the file to any AI chatbot or agent (ChatGPT, Gemini, Claude…), describe the
@@ -260,6 +262,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-29 | Failed saves retry by themselves only when the cause can clear up | Being offline or a server error passes, and players shouldn't have to notice. A deleted or too-large chart would only be refused again, so the player is told why instead |
 | 2026-12-30 | Every text and number field in the editor follows the same rules: leaving, printing, and saving finish it, Escape drops what was typed, and a blank required name goes back to the old one | Each caller decided for itself what to do with typing, so two releases in a row fixed some cases and missed others, and toolbar text could still be lost. One module (`open-field.js`) now owns the rules. The questionnaire has no autosave, so it's a separate question ([#64](https://github.com/pberry/character-flow/issues/64)) |
 | 2026-12-30 | Finishing a toolbar field doesn't rebuild the toolbar, unless the selection changes | Rebuilding replaced the button being clicked, so the click did nothing |
+| 2026-12-30 | Stored charts from a newer version are refused, before any newer version exists ([#69](https://github.com/pberry/character-flow/issues/69)) | A tab left open since before an update would drop what it doesn't know and save the rest over the chart. Tabs already running old code can't be fixed later, so the check has to be out well ahead of version 3 |
 
 ## Roadmap
 
@@ -302,6 +305,8 @@ Shipped in v1.12.1: toolbar fields and keyboard shortcuts no longer change the w
 
 Shipped in v1.12.2: text being typed in a toolbar field is never dropped silently.
 
+Shipped in v1.12.3: a tab running older code can't open, and so can't damage, a chart in a newer format.
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
@@ -317,7 +322,6 @@ Tracked as GitHub issues:
 - [#66](https://github.com/pberry/character-flow/issues/66) Clicking a box brings it to the front, but the new order isn't saved
 - [#67](https://github.com/pberry/character-flow/issues/67) A resize the browser cancels stays on screen but isn't saved
 - [#68](https://github.com/pberry/character-flow/issues/68) A chart that loads slowly can open over the page the player went to instead
-- [#69](https://github.com/pberry/character-flow/issues/69) Refuse stored charts from a newer version, before the first version bump
 
 ## Constraints
 

@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.3] - 2026-12-30
+
+### Fixed
+- **A tab left open since before an update can't damage a chart saved in a newer format.** It now refuses to open the
+  chart and says to reload the page, as importing a file already did. No newer format exists yet; this has to be in
+  place before one does ([#69](https://github.com/pberry/character-flow/issues/69)).
+- Fields added by later releases are kept on groups, badges, and the tracker column with its sections and items. They
+  were already kept everywhere else.
+
 ## [1.12.2] - 2026-12-30
 
 ### Fixed

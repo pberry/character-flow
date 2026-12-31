@@ -7,7 +7,7 @@
 // in missing ones. A breaking change bumps it, and must keep old files importing:
 // upgrade them here, before they're checked.
 
-import { CHART_VERSION, normalizeChart } from "./model.js";
+import { CHART_VERSION, isNewerVersion, normalizeChart } from "./model.js";
 import { SIDES } from "./geometry.js";
 
 export const FILE_FORMAT = "character-flow-chart";
@@ -134,7 +134,7 @@ class Checker {
 }
 
 function checkVersion(checker, version) {
-  if (version > CHART_VERSION) {
+  if (isNewerVersion(version)) {
     throw new Error("This file was made by a newer version of Character Flow. Reload this page and try again.");
   }
   checker.check(version === CHART_VERSION, `it has an unknown chart version (${quote(version)}; it should be ${CHART_VERSION})`);
