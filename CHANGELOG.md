@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.5] - 2026-12-30
+
+### Fixed
+- A chart that loads slowly no longer opens over the page you went to in the meantime, and neither does its error
+  message ([#68](https://github.com/pberry/character-flow/issues/68)).
+
 ## [1.12.4] - 2026-12-30
 
 ### Fixed

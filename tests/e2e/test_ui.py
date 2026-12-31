@@ -1378,3 +1378,49 @@ def test_a_cancelled_resize_puts_the_size_back(page: Page, live_server):
     expect(page.locator(".status")).to_have_text("Saved")
     box = chart_data(live_server, chart_id)["boxes"][0]
     assert (box["w"], box["h"]) == (160, 70)
+
+
+def test_a_page_that_loads_late_is_dropped(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    view_key = page.evaluate("JSON.parse(localStorage.getItem('charflow.recent'))[0].view_key")
+    page.goto(live_server + "/#/")
+    home = page.get_by_label("New chart name")
+    expect(home).to_be_visible()
+    dialogs = dialogs_accepted(page)
+    held = []
+    page.route(re.compile("/api/(edit|view)/|/static/examples/"), lambda route: held.append(route))
+
+    def go(path):
+        page.evaluate("path => { location.hash = path; }", path)
+
+    def go_and_hold(path):
+        """Goes to a page, and returns its request without answering it."""
+        count = len(held)
+        with page.expect_request(re.compile("/api/|/static/examples/")):
+            go(path)
+        while len(held) == count:
+            page.wait_for_timeout(10)
+        return held[-1]
+
+    def answer(route, **reply):
+        with page.expect_event("requestfinished"):
+            route.fulfill(**reply) if reply else route.continue_()
+        page.wait_for_timeout(200)  # Time to show a page that shouldn't be shown.
+
+    # Back home before the page arrives, or fails to.
+    for path in (f"#/edit/{chart_id}", f"#/edit/{chart_id}/intro", f"#/view/{view_key}", "#/example/sable"):
+        for reply in ({}, {"status": 404, "json": {"error": "Not found"}}):
+            late = go_and_hold(path)
+            go("#/")
+            page.wait_for_function("location.hash === '#/'")
+            answer(late, **reply)
+            expect(home).to_be_visible()
+            assert dialogs == [], path
+
+    # Two pages opened quickly: the last one asked for wins, whichever answers first.
+    late = go_and_hold(f"#/edit/{chart_id}")
+    answer(go_and_hold(f"#/view/{view_key}"))
+    expect(page.get_by_text("View only")).to_be_visible()
+    answer(late)
+    expect(page.get_by_text("View only")).to_be_visible()
+    expect(page.locator(".editor")).to_have_count(0)
