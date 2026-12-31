@@ -1424,3 +1424,35 @@ def test_a_page_that_loads_late_is_dropped(page: Page, live_server):
     answer(late)
     expect(page.get_by_text("View only")).to_be_visible()
     expect(page.locator(".editor")).to_have_count(0)
+
+
+def test_clicking_a_covered_box_saves_it_in_front(page: Page, live_server):
+    chart_id, axe, rage = open_chart_with_two_boxes(page, live_server)
+    status = page.locator(".status")
+
+    def saved_order():
+        return [b["id"] for b in chart_data(live_server, chart_id)["boxes"]]
+
+    # Boxes that don't overlap: selecting one isn't an edit.
+    page.mouse.click(*box_center(page, axe))
+    expect(status).to_have_text("Saved")
+    assert saved_order() == [axe, rage]
+
+    # Drag Rage partly over the axe, which leaves the axe's left side showing.
+    x, y = box_center(page, axe)
+    drag(page, box_center(page, rage), (x + 60, y))
+    chart_data_after_save(page, live_server, chart_id)
+    page.mouse.click(x - 40, y)
+    expect(status).to_have_text("Unsaved changes")
+    expect(status).to_have_text("Saved")
+    assert saved_order() == [rage, axe]
+
+    # It's in front now, so clicking it again changes nothing.
+    page.wait_for_timeout(500)  # Not a double-click.
+    page.mouse.click(x - 40, y)
+    expect(status).to_have_text("Saved")
+
+    # A double-click on a covered box still edits its text.
+    rx, ry = box_center(page, rage)
+    page.mouse.dblclick(rx + 40, ry)
+    expect(page.locator(".box-editor")).to_have_value(re.compile("^Rage"))

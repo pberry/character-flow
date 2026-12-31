@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  anchor, nearestSide, boxAt, routePoints, simplify, polylineMidpoint,
+  anchor, nearestSide, boxAt, isCovered, routePoints, simplify, polylineMidpoint,
   edgePoints, suggestEdges, segmentHitsBox, boundingBox, fitViewBox, pathD,
 } from "../../app/static/js/geometry.js";
 
@@ -122,4 +122,15 @@ test("segmentHitsBox", () => {
   assert.ok(segmentHitsBox({ x: 0, y: 25 }, { x: 300, y: 25 }, b));
   assert.ok(!segmentHitsBox({ x: 0, y: 80 }, { x: 300, y: 80 }, b));
   assert.ok(!segmentHitsBox({ x: 0, y: 25 }, { x: 100, y: 25 }, b), "touching the edge is fine");
+});
+
+test("isCovered: only by an overlapping box nearer the front", () => {
+  const at = (id, x, y) => ({ id, x, y, w: 160, h: 70 });
+  const boxes = [at("back", 0, 0), at("front", 100, 40), at("apart", 600, 0)];
+  assert.equal(isCovered(boxes, "back"), true);
+  assert.equal(isCovered(boxes, "front"), false);
+  assert.equal(isCovered(boxes, "apart"), false);
+  assert.equal(isCovered(boxes, "missing"), false);
+  // Sharing an edge isn't overlapping.
+  assert.equal(isCovered([at("a", 0, 0), at("b", 160, 0)], "a"), false);
 });
