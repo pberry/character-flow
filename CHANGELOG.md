@@ -5,6 +5,13 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.4] - 2026-12-30
+
+### Fixed
+- A box resize that the browser cancels part-way, for example when it takes over a touch gesture, puts the old size
+  back. The new size used to stay on screen without being saved
+  ([#67](https://github.com/pberry/character-flow/issues/67)).
+
 ## [1.12.3] - 2026-12-30
 
 ### Fixed

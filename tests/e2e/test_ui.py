@@ -1353,3 +1353,28 @@ def test_a_chart_from_a_newer_version_is_refused_and_left_alone(page: Page, live
     # Still listed, to open again after reloading.
     expect(page.locator(f'a[href="#/edit/{chart_id}"]').first).to_be_visible()
     assert chart_data(live_server, chart_id) == data
+
+
+def test_a_cancelled_resize_puts_the_size_back(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    page.mouse.click(*box_center(page, "b1"))
+    rect = page.locator('[data-box="b1"] .box-rect')
+    before = rect.bounding_box()
+    handle = page.locator('[data-box="b1"] [data-resize]').bounding_box()
+    x, y = handle["x"] + handle["width"] / 2, handle["y"] + handle["height"] / 2
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 80, y + 60, steps=4)
+    assert rect.bounding_box()["width"] > before["width"]
+
+    # A save in the middle of the drag picks up the size so far.
+    page.keyboard.press("ControlOrMeta+s")
+    expect(page.locator(".status")).to_have_text("Saved")
+    page.locator(".canvas-wrap svg").first.dispatch_event("pointercancel")
+    page.mouse.up()
+    assert rect.bounding_box() == before
+    # The original size is saved again without another edit.
+    expect(page.locator(".status")).to_have_text("Unsaved changes")
+    expect(page.locator(".status")).to_have_text("Saved")
+    box = chart_data(live_server, chart_id)["boxes"][0]
+    assert (box["w"], box["h"]) == (160, 70)
