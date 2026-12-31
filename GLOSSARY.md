@@ -24,5 +24,11 @@ The optional column left of the lanes for what isn't part of the turn, such as g
 _Avoid_: Side column, sidebar
 
 **Unsaved changes**:
-Edits to a chart that the server hasn't confirmed, including text still being typed and a save still in progress.
+Edits to a chart that the server hasn't confirmed, including text typed in the **Open field** and a save still in
+progress.
 _Avoid_: Dirty, pending edits
+
+**Open field**:
+The one text or number field in the editor that a player is typing in. What's typed there isn't part of the chart until
+the field is finished.
+_Avoid_: Active edit, draft
