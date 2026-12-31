@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.7**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.8**.
 
 ## Problem
 
@@ -265,6 +265,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-30 | Stored charts from a newer version are refused, before any newer version exists ([#69](https://github.com/pberry/character-flow/issues/69)) | A tab left open since before an update would drop what it doesn't know and save the rest over the chart. Tabs already running old code can't be fixed later, so the check has to be out well ahead of version 3 |
 | 2026-12-30 | Clicking a covered box saves it in front; clicking a box that nothing covers isn't an edit ([#66](https://github.com/pberry/character-flow/issues/66)) | What's saved and printed has to match the screen. Counting every click as an edit would save charts nobody changed, and could overwrite another tab's work |
 | 2026-12-31 | An action that finishes after the player has gone elsewhere is still completed, but doesn't move them. A chart made that way is listed on the home page, and its links are shown when it's first opened | The chart already exists on the server, so hiding it would lose it, and being pulled off a page is worse than opening the chart from the list. One module (`arrival.js`) owns the rule: 1.12.5 fixed it for pages that load and missed five actions |
+| 2026-12-31 | Every edit to an open chart goes through one module (`session.js`), which compares the chart before and after to decide whether it was an edit | Each command had to remember to report itself: 1.12.6 fixed one that didn't, and several reported edits that changed nothing, against the 2026-12-30 rule for clicks. Comparing the whole chart is simple and quick enough at this size, and gives undo ([#9](https://github.com/pberry/character-flow/issues/9)) one place to start from |
 
 ## Roadmap
 
@@ -316,6 +317,8 @@ Shipped in v1.12.5: a page that loads slowly no longer opens over the one the pl
 Shipped in v1.12.6: bringing a covered box to the front is saved.
 
 Shipped in v1.12.7: an action that finishes late doesn't move the player.
+
+Shipped in v1.12.8: actions that change nothing aren't edits.
 
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature

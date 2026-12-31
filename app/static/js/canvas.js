@@ -5,10 +5,9 @@ import {
   SIDES, anchor, boxAt, edgePoints, isCovered, nearestSide, pathD,
   polylineMidpoint, routePoints, suggestEdges,
 } from "./geometry.js";
-import { HEADER_BADGES, HEADER_W, SLOT_GAP_X, boxMaxRight, endOfLane, findSlot, layoutBounds, layoutChart, laneAt, printPages } from "./layout.js";
+import { HEADER_BADGES, HEADER_W, boxMaxRight, layoutBounds, layoutChart, laneAt, printPages } from "./layout.js";
 import * as M from "./model.js";
-import { createOpenField } from "./open-field.js";
-import { BADGE_FONT, LINE_H, addBadge, badgePathD, badgeType, badgedArea, layoutBadges, removeBadge, setBadgeColor, updateBadge } from "./badges.js";
+import { BADGE_FONT, LINE_H, badgePathD, badgeType, badgedArea, layoutBadges } from "./badges.js";
 import { shapePathD, textArea } from "./shapes.js";
 import { TICK_R, layoutTicks } from "./ticks.js";
 import * as T from "./sidebar.js";
@@ -19,6 +18,14 @@ const MIN_ZOOM = 0.25;
 const MAX_ZOOM = 3;
 const GRID_PX = 20;
 const ADD_LANE_H = 36;
+
+// Asked when something is double-clicked to rename it.
+const NAME_PROMPTS = {
+  lane: "Lane name:",
+  section: "Section name:",
+  group: "Group label (e.g. While attuned). Leave empty for none:",
+  edge: "Arrow label (e.g. yes / no). Leave empty for none:",
+};
 
 const clamp = (n, lo, hi) => Math.min(hi, Math.max(lo, n));
 
@@ -306,20 +313,20 @@ export function drawChart(g, chart, layout, opts = {}) {
   }
 }
 
+// Draws the session's chart, and turns what the pointer does into commands for the
+// session. Asks the player whatever a command needs to know first.
 export class Canvas {
-  constructor(wrap, chart, { onChange = () => {}, onSelect = () => {}, fields = createOpenField() } = {}) {
+  constructor(wrap, session, fields) {
     this.wrap = wrap;
-    this.chart = chart;
-    this.onChange = onChange;
-    this.onSelect = onSelect;
+    this.session = session;
+    this.chart = session.chart;
     this.fields = fields; // Shared with the toolbar, so only one field is ever open.
     this.view = { x: HEADER_W + 20, y: 20, k: 1 };
-    this.selection = null;
     this.drag = null;
     this.lastDown = null;
     this.editing = null;
     this.ghosts = [];
-    this.layout = layoutChart(chart);
+    this.layout = layoutChart(this.chart);
 
     this.svg = createSvg("cv");
     this.svg.classList.add("interactive");
@@ -365,322 +372,69 @@ export class Canvas {
     this.render();
   }
 
-  // ---- state -------------------------------------------------------------
+  // ---- commands that ask first --------------------------------------------
 
-  select(selection) {
-    this.selection = selection;
-    this.onSelect(selection);
-  }
-
-  // `keepToolbar`: the edit came from a toolbar field. Rebuilding the toolbar would
-  // replace the button being clicked, or the control that focus is moving to.
-  changed({ keepToolbar = false } = {}) {
+  // Call after every update from the session.
+  updated({ edited }) {
     // An edit in between two clicks means they aren't a double-click.
-    this.lastDown = null;
-    this.onChange({ keepToolbar });
+    if (edited) this.lastDown = null;
     this.render();
   }
 
-  selectedBox() {
-    return this.selection?.type === "box" ? M.getBox(this.chart, this.selection.id) : null;
-  }
-
-  selectedLane() {
-    return this.selection?.type === "lane" ? M.getLane(this.chart, this.selection.id) : null;
-  }
-
   deleteSelection() {
-    const sel = this.selection;
-    if (!sel) return;
-    if (sel.type === "badge") {
-      // Only the badge goes; its owner stays selected.
-      this.removeBadge(sel.owner, sel.index);
-      return;
-    }
-    if (sel.type === "box") M.deleteBox(this.chart, sel.id);
-    else if (sel.type === "boxes") sel.ids.forEach((id) => M.deleteBox(this.chart, id));
-    else if (sel.type === "group") G.deleteGroup(this.chart, sel.id); // ungroup: the boxes stay
-    else if (sel.type === "edge") M.deleteEdge(this.chart, sel.id);
-    else if (sel.type === "item") T.deleteItem(this.chart, sel.id);
-    else if (sel.type === "section") {
-      const section = T.getSection(this.chart, sel.id);
-      const n = section.items.length;
-      if (n && !window.confirm(`Delete section "${section.name}" and its ${n} item${n === 1 ? "" : "s"}?`)) return;
-      T.deleteSection(this.chart, sel.id);
-    } else if (sel.type === "sidebar") {
+    const { selection: sel } = this.session;
+    if (sel?.type === "section") {
+      const { name, items } = this.session.selected();
+      const n = items.length;
+      if (n && !window.confirm(`Delete section "${name}" and its ${n} item${n === 1 ? "" : "s"}?`)) return;
+    } else if (sel?.type === "sidebar") {
       if (T.allItems(this.chart).length && !window.confirm("Remove the tracker column and everything in it?")) return;
-      M.setSidebar(this.chart, false);
-    }
-    else if (sel.type === "lane") {
-      const lane = M.getLane(this.chart, sel.id);
+    } else if (sel?.type === "lane") {
       if (this.chart.lanes.length <= 1) {
         window.alert("A chart needs at least one lane.");
         return;
       }
+      const { name } = this.session.selected();
       const n = M.boxesInLane(this.chart, sel.id).length;
-      const msg = n ? `Delete lane "${lane.name}" and its ${n} box${n === 1 ? "" : "es"}?` : `Delete lane "${lane.name}"?`;
-      if (!window.confirm(msg)) return;
-      M.deleteLane(this.chart, sel.id);
+      if (!window.confirm(n ? `Delete lane "${name}" and its ${n} box${n === 1 ? "" : "es"}?` : `Delete lane "${name}"?`)) return;
     }
-    this.select(null);
-    this.changed();
+    this.session.deleteSelection();
   }
 
-  setColor(color) {
-    const item = this.selectedItem();
-    if (item) T.updateItem(this.chart, item.id, { color });
-    const target = this.selectedBox() || this.selectedLane();
-    if (target) target.color = color;
-    if (item || target) this.changed();
-  }
-
-  setShape(shape) {
-    const box = this.selectedBox();
-    if (box && M.setShape(this.chart, box.id, shape)) this.changed();
-  }
-
-  // Arrow-key nudge for the selected box or boxes. Returns whether it applied.
-  nudgeSelection(dx, dy) {
-    const sel = this.selection;
-    const ids = sel?.type === "box" ? [sel.id] : sel?.type === "boxes" ? sel.ids : [];
-    if (!M.nudgeBoxes(this.chart, ids, dx, dy).length) return false;
-    this.changed();
-    return true;
-  }
-
-  selectedItem() {
-    return this.selection?.type === "item" ? T.getItem(this.chart, this.selection.id) : null;
-  }
-
-  // A box or tracker item (both carry text and badges), or a lane (badges only), by id.
-  owner(id) {
-    return M.getBox(this.chart, id) || T.getItem(this.chart, id) || M.getLane(this.chart, id);
+  rename(ref) {
+    const name = this.session.nameOf(ref);
+    if (name === null) return;
+    const answer = window.prompt(NAME_PROMPTS[ref.type], name);
+    if (answer !== null) this.session.rename(ref, answer);
   }
 
   addBadge(type) {
-    const target = this.selectedBox() || this.selectedItem() || this.selectedLane();
     const t = badgeType(type);
-    if (!target || !t) return;
     const text = window.prompt(`${t.name} badge text (e.g. ${t.example}):`, t.example);
-    if (text === null) return;
-    if (addBadge(target, type, text)) this.badgesChanged(target.id);
-  }
-
-  // Badges can push a box's tick circles into more rows: keep a line of text.
-  badgesChanged(ownerId, options) {
-    const box = M.getBox(this.chart, ownerId);
-    if (box?.count) M.resizeBox(this.chart, box.id, box.w, box.h);
-    this.changed(options);
+    if (text !== null) this.session.addBadge(type, text);
   }
 
   editBadge(ownerId, index) {
-    const target = this.owner(ownerId);
-    const badge = target?.badges?.[index];
+    const badge = this.session.owner(ownerId)?.badges?.[index];
     if (!badge) return;
     const text = window.prompt(`${badgeType(badge.type).name} badge text. Leave empty to remove it:`, badge.text);
-    if (text === null) return;
-    const removed = !updateBadge(target, index, text);
-    if (removed && this.selection?.type === "badge" && this.selection.owner === ownerId) this.select(this.ownerSelection(ownerId));
-    this.badgesChanged(ownerId);
+    if (text !== null) this.session.setBadgeText(ownerId, badge, text);
   }
 
-  removeBadge(ownerId, index) {
-    removeBadge(this.owner(ownerId), index);
-    if (this.selection?.type === "badge" && this.selection.owner === ownerId) this.select(this.ownerSelection(ownerId));
-    this.badgesChanged(ownerId);
-  }
-
-  // The selection for a badge's owner (a box, tracker item, or lane).
-  ownerSelection(id) {
-    const type = M.getBox(this.chart, id) ? "box" : T.getItem(this.chart, id) ? "item" : M.getLane(this.chart, id) ? "lane" : null;
-    return type ? { type, id } : null;
-  }
-
-  selectBadge(ownerId, index) {
-    if (!this.owner(ownerId)?.badges?.[index]) return;
-    this.select({ type: "badge", owner: ownerId, index });
-    this.render();
-  }
-
-  // {target, badge, index} for the selected badge, or null.
-  selectedBadge() {
-    const sel = this.selection;
-    if (sel?.type !== "badge") return null;
-    const target = this.owner(sel.owner);
-    const badge = target?.badges?.[sel.index];
-    return badge ? { target, badge, index: sel.index } : null;
-  }
-
-  // For the toolbar's field, which names the badge it was made for. Empty text
-  // removes the badge, and selects what it was on.
-  setBadgeText(ownerId, badge, text) {
-    const target = this.owner(ownerId);
-    const index = target?.badges?.indexOf(badge) ?? -1;
-    if (index < 0) return;
-    const removed = !updateBadge(target, index, text);
-    if (removed && this.selection?.type === "badge" && this.selection.owner === ownerId) this.select(this.ownerSelection(ownerId));
-    this.badgesChanged(ownerId, { keepToolbar: true });
-  }
-
-  // null goes back to the badge type's color.
-  setBadgeColor(color) {
-    const found = this.selectedBadge();
-    if (found && setBadgeColor(found.target, found.index, color)) this.changed();
-  }
-
-  // ---- groups ------------------------------------------------------------
-
-  selectedGroup() {
-    return this.selection?.type === "group" ? G.getGroup(this.chart, this.selection.id) : null;
-  }
-
-  // Shift+click on a box: build a multi-selection, or add the box to (or take
-  // it out of) the selected group.
-  shiftSelect(id) {
-    const sel = this.selection;
-    if (sel?.type === "group") {
-      G.toggleMember(this.chart, sel.id, id);
-      if (!G.getGroup(this.chart, sel.id)) this.select(null);
-      this.changed();
-      return;
-    }
-    let ids = sel?.type === "box" ? [sel.id] : sel?.type === "boxes" ? [...sel.ids] : [];
-    ids = ids.includes(id) ? ids.filter((x) => x !== id) : [...ids, id];
-    this.select(ids.length > 1 ? { type: "boxes", ids } : ids.length ? { type: "box", id: ids[0] } : null);
-    this.render();
-  }
-
-  groupSelection() {
-    const sel = this.selection;
-    const ids = sel?.type === "boxes" ? sel.ids : sel?.type === "box" ? [sel.id] : [];
-    const group = G.addGroup(this.chart, ids);
-    if (!group) return;
-    this.select({ type: "group", id: group.id });
-    this.changed();
-  }
-
-  setGroupStyle(style) {
-    const group = this.selectedGroup();
-    if (group && G.updateGroup(this.chart, group.id, { style })) this.changed();
-  }
-
-  editGroupLabel(id) {
-    const group = G.getGroup(this.chart, id);
-    if (!group) return;
-    const label = window.prompt("Group label (e.g. While attuned). Leave empty for none:", group.label);
-    if (label === null) return;
-    G.updateGroup(this.chart, id, { label });
-    this.changed();
-  }
-
-  // ---- tracker column ----------------------------------------------
-
-  setSidebar(on) {
-    if (!on) {
-      this.select({ type: "sidebar", id: "sidebar" });
-      this.deleteSelection();
-      return;
-    }
-    M.setSidebar(this.chart, true);
-    this.select({ type: "sidebar", id: "sidebar" });
-    this.changed();
+  addTrackerColumn() {
+    this.session.addTrackerColumn();
     // The column appears left of the lanes, likely out of view.
     this.fitView();
   }
 
-  addSection(afterId = null) {
-    const section = T.addSection(this.chart, afterId);
-    if (!section) return;
-    this.select({ type: "section", id: section.id });
-    this.changed();
-  }
-
-  renameSection(id) {
-    const section = T.getSection(this.chart, id);
-    if (!section) return;
-    const name = window.prompt("Section name:", section.name);
-    if (name === null || !T.renameSection(this.chart, id, name)) return;
-    this.changed();
-  }
-
-  moveSection(delta) {
-    if (this.selection?.type === "section" && T.moveSection(this.chart, this.selection.id, delta)) this.changed();
-  }
-
-  // After the selected item, or at the end of the selected section.
   addItem() {
-    const sel = this.selection;
-    const item = T.addItem(this.chart, sel?.type === "item" ? { afterId: sel.id } : { sectionId: sel?.id });
-    if (!item) return;
-    this.select({ type: "item", id: item.id });
-    this.changed();
-    this.startEdit(item.id);
+    const item = this.session.addItem();
+    if (item) this.startEdit(item.id);
   }
 
-  moveItem(delta) {
-    const item = this.selectedItem();
-    if (item && T.moveItem(this.chart, item.id, delta)) this.changed();
-  }
-
-  // Tick circles on the selected tracker item.
-  setItemCount(count) {
-    const item = this.selectedItem();
-    if (!item) return;
-    T.updateItem(this.chart, item.id, { count });
-    this.changed();
-  }
-
-  // Tick circles on a box, from the toolbar's field for that box.
-  setBoxCount(id, count) {
-    M.setBoxCount(this.chart, id, count);
-    this.changed({ keepToolbar: true });
-  }
-
-  // Lane-relative y for a box whose top-left would be at absolute y.
-  relativeY(lane, absY) {
-    return absY - lane.top;
-  }
-
-  laneBoxes(laneId) {
-    return M.boxesInLane(this.chart, laneId);
-  }
-
-  // Add a box from a palette card. With a drop point it lands there. Otherwise
-  // it goes right of the selected box, at the end of the selected lane, or into
-  // the lane in the middle of the view, wrapping to a new row in the lane when
-  // the page edge is reached. Cards without a color take the lane's.
+  // Add a box from a palette card, at a point or wherever there's room (see session.js).
   addCard(card, at = null) {
-    const size = M.shapeSize(card.shape);
-    let lane, x, y;
-    if (at) {
-      lane = laneAt(this.layout, at.y);
-      x = at.x - size.w / 2;
-      y = this.relativeY(lane, at.y - size.h / 2);
-    } else if (this.selectedBox()) {
-      const sel = this.absBox(this.selection.id);
-      lane = this.layout.lanes.find((l) => l.id === sel.lane);
-      ({ x, y } = findSlot(this.laneBoxes(lane.id), { x: sel.x + sel.w + SLOT_GAP_X, y: this.relativeY(lane, sel.y), ...size }, boxMaxRight(this.chart)));
-    } else {
-      const laneSel = this.selectedLane();
-      lane = laneSel ? this.layout.lanes.find((l) => l.id === laneSel.id) : laneAt(this.layout, this.visibleCenter().y);
-      ({ x, y } = endOfLane(this.laneBoxes(lane.id), size, boxMaxRight(this.chart)));
-    }
-    const box = M.addBox(this.chart, { lane: lane.id, x, y, ...size, shape: card.shape, text: card.text, color: card.color || lane.color });
-    this.select({ type: "box", id: box.id });
-    this.changed();
-    return box;
-  }
-
-  addLane(afterId = null) {
-    const lane = M.addLane(this.chart, afterId);
-    this.select({ type: "lane", id: lane.id });
-    this.changed();
-    return lane;
-  }
-
-  moveLane(delta) {
-    const lane = this.selectedLane();
-    if (lane && M.moveLane(this.chart, lane.id, delta)) this.changed();
+    return this.session.addCard(card, { at, viewY: this.visibleCenter().y });
   }
 
   // ---- text editing ------------------------------------------------------
@@ -688,14 +442,14 @@ export class Canvas {
   // Edit a box's or tracker item's text in place.
   startEdit(id) {
     this.fields.finish();
-    const target = this.owner(id);
+    const target = this.session.owner(id);
     if (!target || typeof target.text !== "string") return;
     const ta = h("textarea", { class: "box-editor", spellcheck: "false" });
     ta.value = target.text;
     const open = this.fields.attach(ta, {
       multiline: true,
-      read: () => this.owner(id)?.text ?? null,
-      write: (text) => { this.owner(id).text = text; this.changed(); },
+      read: () => this.session.owner(id)?.text ?? null,
+      write: (text) => this.session.setText(id, text),
       onClose: () => { this.editing = null; ta.remove(); this.render(); },
     });
     this.editing = { id, ta };
@@ -722,24 +476,6 @@ export class Canvas {
     });
   }
 
-  editEdgeLabel(id) {
-    const edge = this.chart.edges.find((e) => e.id === id);
-    if (!edge) return;
-    const label = window.prompt("Arrow label (e.g. yes / no). Leave empty for none:", edge.label || "");
-    if (label === null) return;
-    edge.label = label.trim();
-    this.changed();
-  }
-
-  renameLane(id) {
-    const lane = M.getLane(this.chart, id);
-    if (!lane) return;
-    const name = window.prompt("Lane name:", lane.name);
-    if (name === null || !name.trim()) return;
-    lane.name = name.trim();
-    this.changed();
-  }
-
   // ---- pointer handling --------------------------------------------------
 
   // The id of the box, tracker item, or lane that an SVG element belongs to.
@@ -751,7 +487,7 @@ export class Canvas {
   // The badge an SVG element belongs to, or undefined.
   badgeAt(el) {
     const badgeEl = el.closest("[data-badge]");
-    return badgeEl ? this.owner(this.ownerIdAt(el))?.badges?.[Number(badgeEl.dataset.badge)] : undefined;
+    return badgeEl ? this.session.owner(this.ownerIdAt(el))?.badges?.[Number(badgeEl.dataset.badge)] : undefined;
   }
 
   pointerDown(e) {
@@ -773,7 +509,7 @@ export class Canvas {
     const groupEl = t.closest("[data-group]");
     const ownerId = this.ownerIdAt(t);
     // Finishing a field can remove a badge, which moves the ones after it up.
-    const badgeIndex = clicked ? this.owner(ownerId).badges.indexOf(clicked) : -1;
+    const badgeIndex = clicked ? this.session.owner(ownerId).badges.indexOf(clicked) : -1;
     const onBadge = badgeIndex >= 0;
 
     // Our own double-click detection: rendering replaces elements between
@@ -789,10 +525,9 @@ export class Canvas {
       : !ghostEl && !anchorEl && !resizeEl && !addLaneEl ? "empty" : null;
     const now = performance.now();
     const last = this.lastDown;
-    this.lastDown = key ? { key, time: now, x: e.clientX, y: e.clientY } : null;
+    this.lastDown = null;
     if (key && last && last.key === key && now - last.time < DOUBLE_CLICK_MS
         && Math.hypot(e.clientX - last.x, e.clientY - last.y) < 6) {
-      this.lastDown = null;
       // Defer until the mousedown that follows has finished moving focus,
       // otherwise it would immediately blur the text editor we open.
       setTimeout(() => this.doubleClick(key, pt), 0);
@@ -801,58 +536,53 @@ export class Canvas {
 
     if (ghostEl) {
       const ghost = this.ghosts[Number(ghostEl.dataset.ghost)];
-      if (ghost) M.addEdge(this.chart, ghost.from, ghost.to);
-      this.changed();
+      if (ghost) this.session.connect(ghost.from, ghost.to);
       return;
     }
     if (addLaneEl) {
-      this.addLane();
+      this.session.addLane();
       return;
     }
 
     if (e.shiftKey && boxEl && !anchorEl && !resizeEl) {
-      this.lastDown = null;
-      this.shiftSelect(boxEl.dataset.box);
+      this.session.toggleBox(boxEl.dataset.box);
       return;
     }
     if (anchorEl && boxEl) {
       this.drag = { type: "connect", from: { box: boxEl.dataset.box, side: anchorEl.dataset.anchor }, pt, target: null };
     } else if (resizeEl && boxEl) {
-      const box = M.getBox(this.chart, boxEl.dataset.box);
-      this.drag = { type: "resize", id: box.id, start: pt, w: box.w, h: box.h, moved: false,
-        wide: this.layout.wide, maxRight: boxMaxRight(this.chart) };
+      const { id, w, h: height } = M.getBox(this.chart, boxEl.dataset.box);
+      this.drag = { type: "resize", start: pt, w, h: height, wide: this.layout.wide, resize: this.session.startResize(id) };
     } else if (boxEl) {
       const box = this.absBox(boxEl.dataset.box);
       // Clicking a badge selects it; dragging it still moves the box.
-      this.select(onBadge ? { type: "badge", owner: box.id, index: badgeIndex } : { type: "box", id: box.id });
-      // Uncovering a box is an edit, so it's saved. Not through changed(): a second
-      // click still has to count as a double-click.
-      if (isCovered(this.layout.boxes.map(badgedArea), box.id)) {
-        M.bringToFront(this.chart, box.id);
-        this.onChange({ keepToolbar: true });
-      }
+      this.session.select(onBadge ? { type: "badge", owner: box.id, index: badgeIndex } : { type: "box", id: box.id });
+      // Uncovering a box is an edit, so it's saved.
+      if (isCovered(this.layout.boxes.map(badgedArea), box.id)) this.session.bringToFront(box.id);
       this.drag = {
         type: "move", id: box.id, dx: pt.x - box.x, dy: pt.y - box.y,
         x: box.x, y: box.y, w: box.w, h: box.h, lanes: this.layout.lanes, moved: false,
       };
     } else if (groupEl) {
-      this.select({ type: "group", id: groupEl.dataset.group });
+      this.session.select({ type: "group", id: groupEl.dataset.group });
     } else if (itemEl) {
       const id = itemEl.dataset.item;
-      this.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "item", id });
+      this.session.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "item", id });
     } else if (sectionEl) {
-      this.select({ type: "section", id: sectionEl.dataset.section });
+      this.session.select({ type: "section", id: sectionEl.dataset.section });
     } else if (sidebarEl) {
-      this.select({ type: "sidebar", id: "sidebar" });
+      this.session.select({ type: "sidebar", id: "sidebar" });
     } else if (edgeEl) {
-      this.select({ type: "edge", id: edgeEl.dataset.edge });
+      this.session.select({ type: "edge", id: edgeEl.dataset.edge });
     } else if (laneEl) {
       const id = laneEl.dataset.lane;
-      this.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "lane", id });
+      this.session.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "lane", id });
     } else {
-      this.select(null);
+      this.session.select(null);
       this.drag = { type: "pan", sx: e.clientX, sy: e.clientY, vx: this.view.x, vy: this.view.y };
     }
+    // After any edit above: a second click still has to count as a double-click.
+    this.lastDown = key ? { key, time: now, x: e.clientX, y: e.clientY } : null;
     this.svg.setPointerCapture(e.pointerId);
     this.render();
   }
@@ -863,16 +593,10 @@ export class Canvas {
       this.editBadge(id, Number(index));
     } else if (kind === "box" || kind === "item") {
       this.startEdit(id);
-    } else if (kind === "section") {
-      this.renameSection(id);
-    } else if (kind === "group") {
-      this.editGroupLabel(id);
     } else if (kind === "sidebar") {
       // Nothing to add on the column's background.
-    } else if (kind === "edge") {
-      this.editEdgeLabel(id);
-    } else if (kind === "lane") {
-      this.renameLane(id);
+    } else if (kind in NAME_PROMPTS) {
+      this.rename({ type: kind, id });
     } else {
       const box = this.addCard({ text: "", color: null }, pt);
       this.startEdit(box.id);
@@ -893,12 +617,10 @@ export class Canvas {
       if (nx === d.x && ny === d.y) return;
       d.x = nx;
       d.y = ny;
-      // It may be dragged over any other box. Dropping it reports the edit.
-      if (!d.moved) M.bringToFront(this.chart, d.id);
+      this.lastDown = null; // A drag isn't the first half of a double-click.
       d.moved = true;
     } else if (d.type === "resize") {
-      M.resizeBox(this.chart, d.id, d.w + pt.x - d.start.x, d.h + pt.y - d.start.y, d.maxRight);
-      d.moved = true;
+      d.resize.to(d.w + pt.x - d.start.x, d.h + pt.y - d.start.y);
     } else if (d.type === "connect") {
       d.pt = pt;
       const over = boxAt(this.layout.boxes, pt);
@@ -912,16 +634,11 @@ export class Canvas {
 
   // The browser took the pointer away in the middle of a drag, e.g. for a touch
   // gesture. Only a resize has changed the chart by then, so its size goes back.
-  // That's reported as an edit: a save may have picked up the size in between.
   pointerCancel() {
     const d = this.drag;
     this.drag = null;
-    if (d?.type === "resize" && d.moved) {
-      M.updateBox(this.chart, d.id, { w: d.w, h: d.h });
-      this.changed();
-    } else {
-      this.render();
-    }
+    if (d?.type === "resize") d.resize.cancel();
+    this.render();
   }
 
   pointerUp(e) {
@@ -931,17 +648,14 @@ export class Canvas {
     if (d.type === "connect" && d.target) {
       const target = this.absBox(d.target);
       const pt = this.toWorld(e.clientX, e.clientY);
-      M.addEdge(this.chart, d.from, { box: target.id, side: nearestSide(target, pt) });
-      this.changed();
+      this.session.connect(d.from, { box: target.id, side: nearestSide(target, pt) });
     } else if (d.type === "move" && d.moved) {
       const lane = this.dropLaneFor(d);
-      M.moveBox(this.chart, d.id, lane.id, d.x, this.relativeY(lane, d.y));
-      this.changed();
-    } else if (d.type === "resize" && d.moved) {
-      this.changed();
-    } else {
-      this.render();
+      this.session.moveBox(d.id, lane.id, d.x, d.y - lane.top);
+    } else if (d.type === "resize") {
+      d.resize.drop();
     }
+    this.render();
   }
 
   wheel(e) {
@@ -974,6 +688,7 @@ export class Canvas {
   // ---- render ------------------------------------------------------------
 
   render() {
+    const { selection } = this.session;
     const d = this.drag;
     const moving = d?.type === "move" && d.moved;
     // While a box is being dragged, lanes keep the geometry they had when the
@@ -982,13 +697,14 @@ export class Canvas {
     this.layout = moving
       ? layoutChart(this.chart, { frozen: d.lanes, floating: { id: d.id, x: d.x, y: d.y } })
       : layoutChart(this.chart, d?.type === "resize" ? { wide: d.wide } : {});
-    const boxSelected = this.selection?.type === "box" && M.getBox(this.chart, this.selection.id);
-    this.ghosts = boxSelected && d?.type !== "connect"
-      ? suggestEdges(this.layout.boxes, this.chart.edges, this.selection.id)
+    // The box being dragged is drawn over the others, as it will be once it's dropped.
+    if (moving) this.layout.boxes.sort((a, b) => (a.id === d.id) - (b.id === d.id));
+    this.ghosts = selection?.type === "box" && d?.type !== "connect"
+      ? suggestEdges(this.layout.boxes, this.chart.edges, selection.id)
       : [];
     drawChart(this.viewport, this.chart, this.layout, {
       prefix: "cv",
-      selection: this.selection,
+      selection,
       ghosts: this.ghosts,
       connect: d?.type === "connect" ? d : null,
       dropLane: moving ? this.dropLaneFor(d).id : null,

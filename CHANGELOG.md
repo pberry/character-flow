@@ -5,6 +5,17 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.8] - 2026-12-31
+
+### Fixed
+- Actions that change nothing no longer count as edits, so they aren't saved: picking the color, shape, or group style
+  something already has, drawing an arrow that's already there, or nudging a box that's against the edge.
+- A box move that the browser cancels part-way puts the box back behind the ones it was behind.
+
+### Changed
+- What's selected, and every edit to a chart, has its own module, `session.js`, tested without a browser. The canvas
+  only draws, handles the pointer, and asks questions.
+
 ## [1.12.7] - 2026-12-31
 
 ### Fixed

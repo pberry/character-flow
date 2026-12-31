@@ -14,8 +14,9 @@ import { downloadChart } from "./transfer.js";
 import { rememberChart } from "./recent.js";
 import { createSaver } from "./saving.js";
 import { SHAPES, shapePathD } from "./shapes.js";
-import { MAX_COUNT, getItem, getSection } from "./sidebar.js";
-import { GROUP_STYLES, getGroup } from "./groups.js";
+import { createSession } from "./session.js";
+import { MAX_COUNT } from "./sidebar.js";
+import { GROUP_STYLES } from "./groups.js";
 
 // What the top bar says about each state of the saver (see saving.js).
 const SAVE_STATUS = {
@@ -63,17 +64,17 @@ function swatches(current, onPick) {
 }
 
 // Badge chips and add buttons for a box, tracker item, or lane (`box`).
-function badgeControls(canvas, box) {
+function badgeControls(canvas, session, box) {
   const chips = (box.badges || []).map((b, i) => {
     const name = badgeType(b.type)?.name || b.type;
     return h(
       "span",
       { class: "badge-chip" },
       h("button", { class: "btn chip-text", title: `Select this ${name.toLowerCase()} badge to edit or recolor it`,
-        "aria-label": `Select ${name.toLowerCase()} badge ${b.text}`, onclick: () => canvas.selectBadge(box.id, i) },
+        "aria-label": `Select ${name.toLowerCase()} badge ${b.text}`, onclick: () => session.select({ type: "badge", owner: box.id, index: i }) },
         badgeIcon(b.type, b.color), b.text),
       h("button", { class: "btn chip-remove", title: "Remove badge", "aria-label": `Remove ${name.toLowerCase()} badge ${b.text}`,
-        onclick: () => canvas.removeBadge(box.id, i) }, "×"),
+        onclick: () => session.setBadgeText(box.id, b, "") }, "×"),
     );
   });
   const adds = BADGE_TYPES.map((t) =>
@@ -87,13 +88,13 @@ function badgeControls(canvas, box) {
 
 // A box's tick circles: type a number or use the arrows. 0 or empty removes them.
 // The field shows the count that was stored, e.g. 50 becomes 20.
-function countInput(canvas, fields, box) {
+function countInput(session, attach, box) {
   const read = () => (box.count ? String(box.count) : "");
   const input = h("input", {
     class: "count-input", type: "number", min: 0, max: MAX_COUNT, step: 1, value: read(), placeholder: "0",
     "aria-label": "Tick circles", title: `Circles to mark uses in pencil (up to ${MAX_COUNT})`,
   });
-  fields.attach(input, { read, write: (value) => canvas.setBoxCount(box.id, value) });
+  attach(input, { read, write: (value) => session.setCount(box.id, value) });
   return [h("span", { class: "label" }, "Tick circles"), input];
 }
 
@@ -123,18 +124,35 @@ export function showEditor(container, chartRecord) {
   // Text and number fields, in the toolbar and on the canvas.
   const fields = createOpenField({ onTyping: (typing) => saver.setTyping(typing) });
 
-  // A toolbar field for the name of a lane, section, or group.
-  function nameField(label, target, key, { placeholder = "", allowEmpty = false } = {}) {
-    const input = h("input", { class: "lane-name-input", value: target[key], placeholder, "aria-label": label });
-    fields.attach(input, {
-      read: () => target[key],
-      write: (value) => {
-        const name = value.trim();
-        if (name === target[key] || !(name || allowEmpty)) return;
-        target[key] = name;
-        canvas.changed({ keepToolbar: true });
-      },
-    });
+  // Set while a toolbar field puts its text in the chart. Rebuilding the toolbar then
+  // would replace the button being clicked, or the control that focus is moving to.
+  let storingField = false;
+  const attachField = (input, { read, write }) => fields.attach(input, {
+    read,
+    write(value) {
+      storingField = true;
+      try {
+        write(value);
+      } finally {
+        storingField = false;
+      }
+    },
+  });
+
+  const session = createSession(chart, {
+    // The toolbar comes before the canvas, which makes up for a change in its height.
+    onUpdate(update) {
+      if (update.edited) saver.edited();
+      if (update.selected || !storingField) renderToolbar();
+      canvas.updated(update);
+    },
+  });
+
+  // A toolbar field for the name of the selected lane, section, or group.
+  function nameField(label, placeholder = "") {
+    const ref = session.selection;
+    const input = h("input", { class: "lane-name-input", value: session.nameOf(ref), placeholder, "aria-label": label });
+    attachField(input, { read: () => session.nameOf(ref), write: (value) => session.rename(ref, value) });
     return input;
   }
 
@@ -153,45 +171,45 @@ export function showEditor(container, chartRecord) {
   function renderToolbar() {
     // Rebuilding takes away an open field, so what's typed in it goes in first.
     fields.finish();
-    const { selection } = canvas;
+    const { selection } = session;
+    const selected = session.selected();
     const items = [];
     if (selection?.type === "box") {
-      const box = canvas.selectedBox();
+      const box = selected;
       items.push(
         h("span", { class: "label" }, "Color"),
-        swatches(box?.color, (c) => canvas.setColor(c)),
+        swatches(box.color, (c) => session.setColor(c)),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Shape"),
         SHAPES.map((sh) =>
           h("button", {
-            class: `btn icon shape-btn${(box?.shape || "rect") === sh.id ? " active" : ""}`,
+            class: `btn icon shape-btn${(box.shape || "rect") === sh.id ? " active" : ""}`,
             title: sh.name,
             "aria-label": sh.name,
-            "aria-pressed": String((box?.shape || "rect") === sh.id),
-            onclick: () => canvas.setShape(sh.id),
+            "aria-pressed": String((box.shape || "rect") === sh.id),
+            onclick: () => session.setShape(sh.id),
           }, shapeIcon(sh.id)),
         ),
         h("span", { class: "sep" }),
-        box ? badgeControls(canvas, box) : null,
+        badgeControls(canvas, session, box),
         h("span", { class: "sep" }),
-        box ? countInput(canvas, fields, box) : null,
+        countInput(session, attachField, box),
         h("span", { class: "sep" }),
         h("button", { class: "btn", onclick: () => canvas.startEdit(selection.id) }, "Edit text"),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Delete box"),
-        h("button", { class: "btn", title: "Draw a bracket around this box", onclick: () => canvas.groupSelection() }, "Group"),
+        h("button", { class: "btn", title: "Draw a bracket around this box", onclick: () => session.groupSelection() }, "Group"),
         h("span", { class: "hint" }, "Faint dashed arrows are suggestions — click one to keep it. Shift-click to select more boxes."),
       );
-    } else if (selection?.type === "badge" && canvas.selectedBadge()) {
-      const { badge } = canvas.selectedBadge();
+    } else if (selection?.type === "badge") {
+      const badge = selected;
       const type = badgeType(badge.type);
-      const owner = canvas.ownerSelection(selection.owner);
-      const ownerName = owner?.type || "box";
+      const ownerName = session.ownerRef(selection.owner).type;
       const text = h("input", { class: "lane-name-input", value: badge.text, "aria-label": "Badge text" });
       const ownerId = selection.owner;
       // Empty text removes the badge.
-      fields.attach(text, {
-        read: () => (canvas.owner(ownerId)?.badges?.includes(badge) ? badge.text : null),
-        write: (value) => canvas.setBadgeText(ownerId, badge, value),
+      attachField(text, {
+        read: () => (session.owner(ownerId)?.badges?.includes(badge) ? badge.text : null),
+        write: (value) => session.setBadgeText(ownerId, badge, value),
       });
       items.push(
         h("span", { class: "label" }, `${type.name} badge`),
@@ -203,51 +221,51 @@ export function showEditor(container, chartRecord) {
           title: `Default ${type.name.toLowerCase()} color`,
           "aria-label": "Default color",
           style: { background: type.fill },
-          onclick: () => canvas.setBadgeColor(null),
+          onclick: () => session.setColor(null),
         }),
-        swatches(badge.color, (c) => canvas.setBadgeColor(c)),
+        swatches(badge.color, (c) => session.setColor(c)),
         h("span", { class: "sep" }),
-        h("button", { class: "btn", onclick: () => { canvas.select(owner); canvas.render(); } }, `Select ${ownerName}`),
+        h("button", { class: "btn", onclick: () => session.selectOutward() }, `Select ${ownerName}`),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Remove badge"),
         h("span", { class: "hint" }, "Empty text removes the badge. Esc goes back to its " + ownerName + "."),
       );
     } else if (selection?.type === "lane") {
-      const lane = canvas.selectedLane();
+      const lane = selected;
       const i = chart.lanes.indexOf(lane);
       items.push(
         h("span", { class: "label" }, "Lane"),
-        nameField("Lane name", lane, "name"),
+        nameField("Lane name"),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Color"),
-        swatches(lane.color, (c) => canvas.setColor(c)),
+        swatches(lane.color, (c) => session.setColor(c)),
         h("span", { class: "sep" }),
-        badgeControls(canvas, lane),
+        badgeControls(canvas, session, lane),
         h("span", { class: "sep" }),
-        h("button", { class: "btn icon", title: "Move lane up", "aria-label": "Move lane up", disabled: i === 0, onclick: () => canvas.moveLane(-1) }, "↑"),
-        h("button", { class: "btn icon", title: "Move lane down", "aria-label": "Move lane down", disabled: i === chart.lanes.length - 1, onclick: () => canvas.moveLane(1) }, "↓"),
-        h("button", { class: "btn", onclick: () => canvas.addLane(lane.id) }, "Add lane below"),
+        h("button", { class: "btn icon", title: "Move lane up", "aria-label": "Move lane up", disabled: i === 0, onclick: () => session.moveSelection(-1) }, "↑"),
+        h("button", { class: "btn icon", title: "Move lane down", "aria-label": "Move lane down", disabled: i === chart.lanes.length - 1, onclick: () => session.moveSelection(1) }, "↓"),
+        h("button", { class: "btn", onclick: () => session.addLane(lane.id) }, "Add lane below"),
         h("button", { class: "btn danger", disabled: chart.lanes.length <= 1, onclick: () => canvas.deleteSelection() }, "Delete lane"),
         h("span", { class: "hint" }, "Click palette cards to add them to this lane."),
       );
     } else if (selection?.type === "boxes") {
       items.push(
         h("span", { class: "label" }, `${selection.ids.length} boxes selected`),
-        h("button", { class: "btn primary", title: "Draw a bracket around these boxes", onclick: () => canvas.groupSelection() }, "Group"),
+        h("button", { class: "btn primary", title: "Draw a bracket around these boxes", onclick: () => session.groupSelection() }, "Group"),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Delete boxes"),
         h("span", { class: "hint" }, "Shift-click boxes to add or remove them."),
       );
     } else if (selection?.type === "group") {
-      const group = getGroup(chart, selection.id);
+      const group = selected;
       items.push(
         h("span", { class: "label" }, "Group"),
-        nameField("Group label", group, "label", { placeholder: "No label", allowEmpty: true }),
+        nameField("Group label", "No label"),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Style"),
         GROUP_STYLES.map((st) =>
           h("button", {
             class: `btn${group.style === st.id ? " active" : ""}`,
             "aria-pressed": String(group.style === st.id),
-            onclick: () => canvas.setGroupStyle(st.id),
+            onclick: () => session.setGroupStyle(st.id),
           }, st.name),
         ),
         h("span", { class: "sep" }),
@@ -255,7 +273,7 @@ export function showEditor(container, chartRecord) {
         h("span", { class: "hint" }, `${group.boxes.length} box${group.boxes.length === 1 ? "" : "es"} · Shift-click a box to add it or take it out.`),
       );
     } else if (selection?.type === "item") {
-      const item = getItem(chart, selection.id);
+      const item = selected;
       const list = chart.sidebar.sections.find((s) => s.items.includes(item)).items;
       const i = list.indexOf(item);
       items.push(
@@ -263,48 +281,48 @@ export function showEditor(container, chartRecord) {
         h("button", { class: "btn", onclick: () => canvas.startEdit(item.id) }, "Edit text"),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Color"),
-        swatches(item.color || "#ffffff", (c) => canvas.setColor(c)),
+        swatches(item.color || "#ffffff", (c) => session.setColor(c)),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Tick circles"),
-        h("button", { class: "btn icon", "aria-label": "Fewer tick circles", title: "Fewer tick circles", disabled: item.count <= 0, onclick: () => canvas.setItemCount(item.count - 1) }, "−"),
+        h("button", { class: "btn icon", "aria-label": "Fewer tick circles", title: "Fewer tick circles", disabled: item.count <= 0, onclick: () => session.setCount(item.id, item.count - 1) }, "−"),
         h("span", { class: "count", "aria-label": "Tick circles" }, String(item.count)),
-        h("button", { class: "btn icon", "aria-label": "More tick circles", title: "More tick circles", disabled: item.count >= MAX_COUNT, onclick: () => canvas.setItemCount(item.count + 1) }, "+"),
+        h("button", { class: "btn icon", "aria-label": "More tick circles", title: "More tick circles", disabled: item.count >= MAX_COUNT, onclick: () => session.setCount(item.id, item.count + 1) }, "+"),
         h("span", { class: "sep" }),
-        badgeControls(canvas, item),
+        badgeControls(canvas, session, item),
         h("span", { class: "sep" }),
-        h("button", { class: "btn icon", title: "Move item up", "aria-label": "Move item up", disabled: i === 0, onclick: () => canvas.moveItem(-1) }, "↑"),
-        h("button", { class: "btn icon", title: "Move item down", "aria-label": "Move item down", disabled: i === list.length - 1, onclick: () => canvas.moveItem(1) }, "↓"),
+        h("button", { class: "btn icon", title: "Move item up", "aria-label": "Move item up", disabled: i === 0, onclick: () => session.moveSelection(-1) }, "↑"),
+        h("button", { class: "btn icon", title: "Move item down", "aria-label": "Move item down", disabled: i === list.length - 1, onclick: () => session.moveSelection(1) }, "↓"),
         h("button", { class: "btn", onclick: () => canvas.addItem() }, "Add item below"),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Delete item"),
       );
     } else if (selection?.type === "section") {
-      const section = getSection(chart, selection.id);
+      const section = selected;
       const i = chart.sidebar.sections.indexOf(section);
       items.push(
         h("span", { class: "label" }, "Section"),
-        nameField("Section name", section, "name"),
+        nameField("Section name"),
         h("button", { class: "btn", onclick: () => canvas.addItem() }, "Add item"),
         h("span", { class: "sep" }),
-        h("button", { class: "btn icon", title: "Move section up", "aria-label": "Move section up", disabled: i === 0, onclick: () => canvas.moveSection(-1) }, "↑"),
-        h("button", { class: "btn icon", title: "Move section down", "aria-label": "Move section down", disabled: i === chart.sidebar.sections.length - 1, onclick: () => canvas.moveSection(1) }, "↓"),
-        h("button", { class: "btn", onclick: () => canvas.addSection(section.id) }, "Add section below"),
+        h("button", { class: "btn icon", title: "Move section up", "aria-label": "Move section up", disabled: i === 0, onclick: () => session.moveSelection(-1) }, "↑"),
+        h("button", { class: "btn icon", title: "Move section down", "aria-label": "Move section down", disabled: i === chart.sidebar.sections.length - 1, onclick: () => session.moveSelection(1) }, "↓"),
+        h("button", { class: "btn", onclick: () => session.addSection(section.id) }, "Add section below"),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Delete section"),
       );
     } else if (selection?.type === "sidebar") {
       items.push(
         h("span", { class: "label" }, "Tracker column"),
-        h("button", { class: "btn", onclick: () => canvas.addSection() }, "Add section"),
-        h("button", { class: "btn danger", onclick: () => canvas.setSidebar(false) }, "Remove tracker column"),
+        h("button", { class: "btn", onclick: () => session.addSection() }, "Add section"),
+        h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Remove tracker column"),
         h("span", { class: "hint" }, "Click a section heading to add items to it. Gear, resources, healing, conditions — anything that isn't part of the turn."),
       );
     } else if (selection?.type === "edge") {
       items.push(
-        h("button", { class: "btn", onclick: () => canvas.editEdgeLabel(selection.id) }, "Edit label"),
+        h("button", { class: "btn", onclick: () => canvas.rename(selection) }, "Edit label"),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Delete arrow"),
       );
     } else {
       items.push(
-        chart.sidebar ? null : h("button", { class: "btn", onclick: () => canvas.setSidebar(true) }, "Add tracker column"),
+        chart.sidebar ? null : h("button", { class: "btn", onclick: () => canvas.addTrackerColumn() }, "Add tracker column"),
         h("span", { class: "hint" },
           "Click a lane header to edit it or fill it from the palette · drag cards into a lane · double-click a lane for a blank box · drag from a box's side dots to connect"),
       );
@@ -325,10 +343,8 @@ export function showEditor(container, chartRecord) {
     }
   }
   function setOrientation(o) {
-    if (chart.orientation === o) return;
-    chart.orientation = o;
+    session.setOrientation(o);
     showOrientation();
-    canvas.changed();
   }
   showOrientation();
 
@@ -368,11 +384,7 @@ export function showEditor(container, chartRecord) {
   nameEl.addEventListener("click", rename);
   container.replaceChildren(editorEl);
 
-  const canvas = new Canvas(wrap, chart, {
-    onChange: ({ keepToolbar = false } = {}) => { saver.edited(); if (!keepToolbar) renderToolbar(); },
-    onSelect: () => renderToolbar(),
-    fields,
-  });
+  const canvas = new Canvas(wrap, session, fields);
   renderPalette(palette, chart.character, (item) => canvas.addCard(item));
   renderToolbar();
   requestAnimationFrame(() => canvas.fitView());
@@ -394,14 +406,13 @@ export function showEditor(container, chartRecord) {
       canvas.deleteSelection();
     } else if (e.key === "Escape") {
       // From a badge, Escape goes back to the badge's box (or item or lane).
-      canvas.select(canvas.selection?.type === "badge" ? canvas.ownerSelection(canvas.selection.owner) : null);
-      canvas.render();
-    } else if (e.key === "Enter" && (canvas.selection?.type === "box" || canvas.selection?.type === "item")) {
+      session.selectOutward();
+    } else if (e.key === "Enter" && (session.selection?.type === "box" || session.selection?.type === "item")) {
       e.preventDefault();
-      canvas.startEdit(canvas.selection.id);
+      canvas.startEdit(session.selection.id);
     } else if (e.key in NUDGE && !e.metaKey && !e.ctrlKey && !e.altKey) {
       const [dx, dy] = NUDGE[e.key].map((n) => n * (e.shiftKey ? NUDGE_BIG : GRID));
-      if (canvas.nudgeSelection(dx, dy)) e.preventDefault();
+      if (session.nudge(dx, dy)) e.preventDefault();
     }
   }
   function onBeforeUnload(e) {

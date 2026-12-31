@@ -463,7 +463,8 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/ticks.js` | Pure tick circles: count limits, and where a box's circles go inside its outline |
 | `js/model.js` | Pure chart operations (boxes, edges, ids, palette, ability modifiers) |
 | `js/colors.js` | The color swatches and color validation |
-| `js/canvas.js` | SVG rendering and mouse interactions |
+| `js/session.js` | Editing the open chart: what's selected, every change to the chart, and whether anything really changed. Never touches the page |
+| `js/canvas.js` | SVG rendering, mouse interactions, and the questions asked before a change |
 | `js/editor.js` | Editor screen: toolbar, palette, keyboard shortcuts |
 | `js/open-field.js` | The one field being typed in, on the canvas or in the toolbar: when its text goes in the chart, and Enter, Escape, and leaving it |
 | `js/saving.js` | Saves the open chart: autosave, one request at a time, retries, and whether anything is unsaved. Never touches the page |

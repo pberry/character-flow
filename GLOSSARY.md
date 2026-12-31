@@ -41,3 +41,11 @@ _Avoid_: Navigation, routing
 Said of a page or an action whose answer comes back after the player has gone somewhere else. A late page is dropped; a
 late action is completed, but doesn't move the player.
 _Avoid_: Stale, cancelled
+
+**Edit**:
+A change that leaves the chart different from before. Selecting something, or an action that changes nothing, isn't one.
+_Avoid_: Mutation, update
+
+**Editing session**:
+One chart open in the editor, with what's selected in it. Every **Edit** goes through it.
+_Avoid_: Editor state, store

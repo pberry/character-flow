@@ -1467,6 +1467,31 @@ def test_an_action_that_finishes_late_does_not_move_the_player(page: Page, live_
     expect(charts).to_have_count(1 if action == "save answers" else 2)
 
 
+def test_actions_that_change_nothing_are_not_edits(page: Page, live_server):
+    chart_id, axe, rage = open_chart_with_two_boxes(page, live_server)
+    status = page.locator(".status")
+    before = chart_data(live_server, chart_id)
+    page.mouse.click(*box_center(page, axe))
+    page.locator(".toolbar .swatch.active").click()
+    page.locator(".toolbar .shape-btn.active").click()
+    expect(status).to_have_text("Saved")
+
+    # A move the browser cancels leaves the box where it was, and behind the other one.
+    page.wait_for_timeout(500)  # Not a double-click.
+    x, y = box_center(page, axe)
+    page.mouse.move(x, y)
+    page.mouse.down()
+    page.mouse.move(x + 60, y + 60, steps=4)
+    assert box_center(page, axe) != (x, y)
+    expect(page.locator("[data-box]").last).to_have_attribute("data-box", axe)
+    page.locator(".canvas-wrap svg").first.dispatch_event("pointercancel")
+    page.mouse.up()
+    assert box_center(page, axe) == (x, y)
+    expect(page.locator("[data-box]").last).to_have_attribute("data-box", rage)
+    expect(status).to_have_text("Saved")
+    assert chart_data_after_save(page, live_server, chart_id) == before
+
+
 def test_clicking_a_covered_box_saves_it_in_front(page: Page, live_server):
     chart_id, axe, rage = open_chart_with_two_boxes(page, live_server)
     status = page.locator(".status")
