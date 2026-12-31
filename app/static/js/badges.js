@@ -26,7 +26,7 @@ export const badgeType = (id) => BY_ID.get(id) || null;
 export function normalizeBadges(list) {
   return (Array.isArray(list) ? list : [])
     .filter((g) => g && badgeType(g.type) && typeof g.text === "string" && g.text.trim())
-    .map((g) => ({ type: g.type, text: g.text.trim(), ...(isColor(g.color) ? { color: g.color } : {}) }));
+    .map(({ color, ...g }) => ({ ...g, text: g.text.trim(), ...(isColor(color) ? { color } : {}) }));
 }
 
 // The fill a badge is drawn with: its own color, or its type's.

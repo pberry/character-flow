@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  newChart, normalizeChart, abilityModifier, formatModifier, addBox, moveBox, resizeBox,
+  CHART_VERSION, newChart, normalizeChart, openChart, abilityModifier, formatModifier, addBox, moveBox, resizeBox,
   deleteBox, addEdge, deleteEdge, updateEdge, nextId, paletteGroups, bringToFront, MIN_W,
   addLane, updateLane, moveLane, deleteLane, boxesInLane, defaultLanes, defaultCharacter, setShape, shapeSize, setSidebar,
   nudgeBoxes, setBoxCount,
@@ -350,4 +350,38 @@ test("normalizeChart cleans up box counts and fits them", () => {
   assert.ok(layoutTicks(b1).text.h >= 17.5);
   assert.equal(b2.count, undefined);
   assert.equal(b3.count, MAX_COUNT);
+});
+
+test("openChart refuses a chart from a newer version and opens the rest", () => {
+  assert.throws(() => openChart({ ...newChart(), version: CHART_VERSION + 1 }), /newer version of Character Flow.*Reload/);
+  assert.equal(openChart(newChart()).version, CHART_VERSION);
+  // Data from before versions were written, or none at all, is filled in.
+  assert.equal(openChart({}).version, CHART_VERSION);
+  assert.equal(openChart(null).version, CHART_VERSION);
+});
+
+test("normalizeChart keeps fields it doesn't know on every part of a chart", () => {
+  const glow = { glow: true };
+  const badges = [{ type: "cost", text: "1", ...glow }];
+  const c = normalizeChart({
+    ...newChart(), ...glow,
+    lanes: [{ id: "l1", name: "Attack", color: "#fecaca", badges, ...glow }],
+    boxes: ["b1", "b2"].map((id) => ({ id, lane: "l1", x: 20, y: 10, w: 160, h: 70, text: "", color: "#ffffff", badges, ...glow })),
+    edges: [{ id: "e1", from: { box: "b1", side: "right" }, to: { box: "b2", side: "left" }, ...glow }],
+    groups: [{ id: "g1", boxes: ["b1"], label: "", style: "bracket", ...glow }],
+    sidebar: { ...glow, sections: [{ id: "s1", name: "Gear", ...glow, items: [{ id: "i1", text: "Rope", count: 0, badges, ...glow }] }] },
+  });
+  const [section] = c.sidebar.sections;
+  const parts = {
+    chart: c, lane: c.lanes[0], "lane badge": c.lanes[0].badges[0], box: c.boxes[0], "box badge": c.boxes[0].badges[0],
+    arrow: c.edges[0], group: c.groups[0], "tracker column": c.sidebar, section, item: section.items[0],
+    "item badge": section.items[0].badges[0],
+  };
+  for (const [name, part] of Object.entries(parts)) assert.equal(part.glow, true, name);
+});
+
+test("a tracker item's invalid color is dropped", () => {
+  const items = [{ id: "i1", text: "Rope", color: "blue" }, { id: "i2", text: "Torch", color: "#fecaca" }];
+  const c = normalizeChart({ ...newChart(), sidebar: { sections: [{ id: "s1", name: "Gear", items }] } });
+  assert.deepEqual(c.sidebar.sections[0].items.map((i) => i.color), [undefined, "#fecaca"]);
 });

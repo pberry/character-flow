@@ -1324,3 +1324,32 @@ def test_clearing_a_badge_then_clicking_the_next_one_selects_it(page: Page, live
     expect(badges).to_have_count(1)
     expect(page.get_by_label("Badge text")).to_have_value("2 Ki")
     assert [b["text"] for b in chart_data_after_save(page, live_server, chart_id)["boxes"][0]["badges"]] == ["2 Ki"]
+
+
+def test_a_chart_from_a_newer_version_is_refused_and_left_alone(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    page.get_by_role("link", name="Home").click()
+    data = chart_data(live_server, chart_id)
+    data["version"] += 1
+    req = urllib.request.Request(f"{live_server}/api/edit/{chart_id}", json.dumps({"data": data}).encode(),
+                                 {"Content-Type": "application/json"}, method="PUT")
+    with urllib.request.urlopen(req) as resp:
+        view_key = json.load(resp)["view_key"]
+
+    messages = []
+
+    def on_dialog(d):
+        messages.append(d.message)
+        d.accept()
+    page.on("dialog", on_dialog)
+    for path in (f"edit/{chart_id}", f"edit/{chart_id}/intro", f"view/{view_key}"):
+        # The home page stays on screen meanwhile, so wait for the message itself.
+        with page.expect_event("dialog"):
+            page.evaluate("path => { location.hash = `#/${path}`; }", path)
+        page.wait_for_function("location.hash === '#/'")
+        expect(page.get_by_label("New chart name")).to_be_visible()
+    assert len(messages) == 3
+    assert all("newer version of Character Flow" in m for m in messages)
+    # Still listed, to open again after reloading.
+    expect(page.locator(f'a[href="#/edit/{chart_id}"]').first).to_be_visible()
+    assert chart_data(live_server, chart_id) == data

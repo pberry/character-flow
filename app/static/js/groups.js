@@ -27,7 +27,7 @@ export function normalizeGroups(groups, boxIds) {
   return (Array.isArray(groups) ? groups : [])
     .filter((g) => g && typeof g.id === "string")
     .map((g) => ({
-      id: g.id,
+      ...g,
       boxes: [...new Set((Array.isArray(g.boxes) ? g.boxes : []).filter((b) => ids.has(b)))],
       label: typeof g.label === "string" ? g.label : "",
       style: STYLE_IDS.has(g.style) ? g.style : "bracket",
