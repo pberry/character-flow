@@ -7,6 +7,7 @@ import {
 } from "./geometry.js";
 import { HEADER_BADGES, HEADER_W, SLOT_GAP_X, boxMaxRight, endOfLane, findSlot, layoutBounds, layoutChart, laneAt, printPages } from "./layout.js";
 import * as M from "./model.js";
+import { createOpenField } from "./open-field.js";
 import { BADGE_FONT, LINE_H, addBadge, badgePathD, badgeType, layoutBadges, removeBadge, setBadgeColor, updateBadge } from "./badges.js";
 import { shapePathD, textArea } from "./shapes.js";
 import { TICK_R, layoutTicks } from "./ticks.js";
@@ -306,12 +307,12 @@ export function drawChart(g, chart, layout, opts = {}) {
 }
 
 export class Canvas {
-  constructor(wrap, chart, { onChange = () => {}, onSelect = () => {}, onTyping = () => {} } = {}) {
+  constructor(wrap, chart, { onChange = () => {}, onSelect = () => {}, fields = createOpenField() } = {}) {
     this.wrap = wrap;
     this.chart = chart;
     this.onChange = onChange;
     this.onSelect = onSelect;
-    this.onTyping = onTyping; // Whether an open text editor holds text the chart doesn't.
+    this.fields = fields; // Shared with the toolbar, so only one field is ever open.
     this.view = { x: HEADER_W + 20, y: 20, k: 1 };
     this.selection = null;
     this.drag = null;
@@ -371,7 +372,8 @@ export class Canvas {
     this.onSelect(selection);
   }
 
-  // `keepToolbar`: the edit came from a toolbar field that must keep focus.
+  // `keepToolbar`: the edit came from a toolbar field. Rebuilding the toolbar would
+  // replace the button being clicked, or the control that focus is moving to.
   changed({ keepToolbar = false } = {}) {
     // An edit in between two clicks means they aren't a double-click.
     this.lastDown = null;
@@ -465,10 +467,10 @@ export class Canvas {
   }
 
   // Badges can push a box's tick circles into more rows: keep a line of text.
-  badgesChanged(ownerId) {
+  badgesChanged(ownerId, options) {
     const box = M.getBox(this.chart, ownerId);
     if (box?.count) M.resizeBox(this.chart, box.id, box.w, box.h);
-    this.changed();
+    this.changed(options);
   }
 
   editBadge(ownerId, index) {
@@ -509,12 +511,15 @@ export class Canvas {
     return badge ? { target, badge, index: sel.index } : null;
   }
 
-  setBadgeText(text) {
-    const found = this.selectedBadge();
-    if (!found) return;
-    const ownerId = this.selection.owner;
-    if (!updateBadge(found.target, found.index, text)) this.select(this.ownerSelection(ownerId));
-    this.badgesChanged(ownerId);
+  // For the toolbar's field, which names the badge it was made for. Empty text
+  // removes the badge, and selects what it was on.
+  setBadgeText(ownerId, badge, text) {
+    const target = this.owner(ownerId);
+    const index = target?.badges?.indexOf(badge) ?? -1;
+    if (index < 0) return;
+    const removed = !updateBadge(target, index, text);
+    if (removed && this.selection?.type === "badge" && this.selection.owner === ownerId) this.select(this.ownerSelection(ownerId));
+    this.badgesChanged(ownerId, { keepToolbar: true });
   }
 
   // null goes back to the badge type's color.
@@ -617,21 +622,18 @@ export class Canvas {
     if (item && T.moveItem(this.chart, item.id, delta)) this.changed();
   }
 
-  // Tick circles on the selected tracker item or box. Returns the new count.
-  // A box's count comes from a number field, which the toolbar keeps so its
-  // arrows can be clicked again (rebuilding it would swap the field mid-click).
-  setCount(count) {
+  // Tick circles on the selected tracker item.
+  setItemCount(count) {
     const item = this.selectedItem();
-    const box = this.selectedBox();
-    if (item) {
-      T.updateItem(this.chart, item.id, { count });
-      this.changed();
-      return item.count;
-    }
-    if (!box) return null;
-    M.setBoxCount(this.chart, box.id, count);
+    if (!item) return;
+    T.updateItem(this.chart, item.id, { count });
+    this.changed();
+  }
+
+  // Tick circles on a box, from the toolbar's field for that box.
+  setBoxCount(id, count) {
+    M.setBoxCount(this.chart, id, count);
     this.changed({ keepToolbar: true });
-    return box.count || 0;
   }
 
   // Lane-relative y for a box whose top-left would be at absolute y.
@@ -685,45 +687,23 @@ export class Canvas {
 
   // Edit a box's or tracker item's text in place.
   startEdit(id) {
-    this.finishEdit(true);
+    this.fields.finish();
     const target = this.owner(id);
     if (!target || typeof target.text !== "string") return;
     const ta = h("textarea", { class: "box-editor", spellcheck: "false" });
     ta.value = target.text;
-    ta.addEventListener("input", () => this.onTyping(ta.value !== target.text));
-    ta.addEventListener("keydown", (e) => {
-      // Save (Ctrl/Cmd+S) is the only editor shortcut that works while typing.
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") return;
-      e.stopPropagation();
-      if (e.key === "Escape") {
-        e.preventDefault();
-        this.finishEdit(false);
-      } else if (e.key === "Enter" && (e.metaKey || e.ctrlKey)) {
-        e.preventDefault();
-        this.finishEdit(true);
-      }
+    const open = this.fields.attach(ta, {
+      multiline: true,
+      read: () => this.owner(id)?.text ?? null,
+      write: (text) => { this.owner(id).text = text; this.changed(); },
+      onClose: () => { this.editing = null; ta.remove(); this.render(); },
     });
-    ta.addEventListener("blur", () => this.finishEdit(true));
     this.editing = { id, ta };
     this.wrap.append(ta);
     this.positionEditor();
+    open(); // Focusing doesn't say so when the window is in the background.
     ta.focus();
     ta.select();
-  }
-
-  finishEdit(commit) {
-    if (!this.editing) return;
-    const { id, ta } = this.editing;
-    this.editing = null;
-    const target = this.owner(id);
-    ta.remove();
-    if (commit && target && ta.value !== target.text) {
-      target.text = ta.value;
-      this.changed();
-    } else {
-      this.render();
-    }
-    this.onTyping(false);
   }
 
   positionEditor() {
@@ -762,19 +742,28 @@ export class Canvas {
 
   // ---- pointer handling --------------------------------------------------
 
+  // The id of the box, tracker item, or lane that an SVG element belongs to.
+  ownerIdAt(el) {
+    return el.closest("[data-box]")?.dataset.box || el.closest("[data-item]")?.dataset.item
+      || el.closest("[data-lane]")?.dataset.lane;
+  }
+
+  // The badge an SVG element belongs to, or undefined.
+  badgeAt(el) {
+    const badgeEl = el.closest("[data-badge]");
+    return badgeEl ? this.owner(this.ownerIdAt(el))?.badges?.[Number(badgeEl.dataset.badge)] : undefined;
+  }
+
   pointerDown(e) {
     if (e.button !== 0) return;
-    if (this.editing) this.finishEdit(true);
-    // A toolbar field commits to whatever is selected, so it has to do that
-    // before this click selects something else.
-    if (document.activeElement?.matches("input")) document.activeElement.blur();
-    const pt = this.toWorld(e.clientX, e.clientY);
     const t = e.target;
+    const clicked = this.badgeAt(t);
+    this.fields.finish();
+    const pt = this.toWorld(e.clientX, e.clientY);
     const ghostEl = t.closest("[data-ghost]");
     const anchorEl = t.closest("[data-anchor]");
     const resizeEl = t.closest("[data-resize]");
     const boxEl = t.closest("[data-box]");
-    const badgeEl = t.closest("[data-badge]");
     const edgeEl = t.closest("[data-edge]");
     const laneEl = t.closest("[data-lane]");
     const addLaneEl = t.closest("[data-add-lane]");
@@ -782,11 +771,14 @@ export class Canvas {
     const sectionEl = t.closest("[data-section]");
     const sidebarEl = t.closest("[data-sidebar]");
     const groupEl = t.closest("[data-group]");
-    const ownerId = boxEl?.dataset.box || itemEl?.dataset.item || laneEl?.dataset.lane;
+    const ownerId = this.ownerIdAt(t);
+    // Finishing a field can remove a badge, which moves the ones after it up.
+    const badgeIndex = clicked ? this.owner(ownerId).badges.indexOf(clicked) : -1;
+    const onBadge = badgeIndex >= 0;
 
     // Our own double-click detection: rendering replaces elements between
     // clicks, which makes native dblclick unreliable.
-    const key = badgeEl && ownerId ? `badge:${ownerId}:${badgeEl.dataset.badge}`
+    const key = onBadge ? `badge:${ownerId}:${badgeIndex}`
       : boxEl && !anchorEl && !resizeEl ? `box:${boxEl.dataset.box}`
       : itemEl ? `item:${itemEl.dataset.item}`
       : sectionEl ? `section:${sectionEl.dataset.section}`
@@ -832,7 +824,7 @@ export class Canvas {
     } else if (boxEl) {
       const box = this.absBox(boxEl.dataset.box);
       // Clicking a badge selects it; dragging it still moves the box.
-      this.select(badgeEl ? { type: "badge", owner: box.id, index: Number(badgeEl.dataset.badge) } : { type: "box", id: box.id });
+      this.select(onBadge ? { type: "badge", owner: box.id, index: badgeIndex } : { type: "box", id: box.id });
       M.bringToFront(this.chart, box.id);
       this.drag = {
         type: "move", id: box.id, dx: pt.x - box.x, dy: pt.y - box.y,
@@ -842,7 +834,7 @@ export class Canvas {
       this.select({ type: "group", id: groupEl.dataset.group });
     } else if (itemEl) {
       const id = itemEl.dataset.item;
-      this.select(badgeEl ? { type: "badge", owner: id, index: Number(badgeEl.dataset.badge) } : { type: "item", id });
+      this.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "item", id });
     } else if (sectionEl) {
       this.select({ type: "section", id: sectionEl.dataset.section });
     } else if (sidebarEl) {
@@ -851,7 +843,7 @@ export class Canvas {
       this.select({ type: "edge", id: edgeEl.dataset.edge });
     } else if (laneEl) {
       const id = laneEl.dataset.lane;
-      this.select(badgeEl ? { type: "badge", owner: id, index: Number(badgeEl.dataset.badge) } : { type: "lane", id });
+      this.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "lane", id });
     } else {
       this.select(null);
       this.drag = { type: "pan", sx: e.clientX, sy: e.clientY, vx: this.view.x, vy: this.view.y };

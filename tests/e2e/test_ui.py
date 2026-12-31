@@ -1229,3 +1229,98 @@ def test_shortcuts_leave_dialogs_and_buttons_alone(page: Page, live_server):
     # Delete still removes the box after a toolbar button was used.
     page.keyboard.press("Delete")
     expect(page.locator("[data-box]")).to_have_count(1)
+
+
+def dialogs_accepted(page):
+    """Accepts every dialog from here on. Returns the list their types are added to."""
+    types = []
+
+    def accept(d):
+        types.append(d.type)
+        d.accept()
+    page.on("dialog", accept)
+    return types
+
+
+def type_in_lane_name(page, text):
+    lane_header(page, "l2").click()
+    page.get_by_label("Lane name").fill(text)
+    expect(page.locator(".status")).to_have_text("Unsaved changes")
+
+
+def test_reloading_while_typing_in_a_toolbar_field_warns(page: Page, live_server):
+    open_chart_with_box(page, live_server)
+    dialogs = dialogs_accepted(page)
+    type_in_lane_name(page, "Attack twice")
+    page.reload()
+    assert dialogs == ["beforeunload"]
+
+
+def test_going_back_while_typing_in_a_toolbar_field_saves_it(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    page.goto(f"{live_server}/#/")
+    page.goto(f"{live_server}/#/edit/{chart_id}")
+    dialogs = dialogs_accepted(page)
+    type_in_lane_name(page, "Attack twice")
+    page.go_back()
+    expect(page.get_by_label("New chart name")).to_be_visible()
+    assert dialogs == []
+    assert chart_data(live_server, chart_id)["lanes"][1]["name"] == "Attack twice"
+
+
+def test_one_click_after_typing_keeps_the_text_and_presses_the_button(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    type_in_lane_name(page, "Attack twice")
+    page.locator('.toolbar .swatch[title="Purple"]').click()
+    lane = chart_data_after_save(page, live_server, chart_id)["lanes"][1]
+    assert lane["name"] == "Attack twice"
+    expect(page.locator('.toolbar .swatch[title="Purple"]')).to_have_class(re.compile("active"))
+
+    # Tab goes on to the next control instead of losing its place.
+    page.get_by_label("Lane name").fill("Attack")
+    page.keyboard.press("Tab")
+    assert page.evaluate("document.activeElement.closest('.toolbar') !== null")
+
+
+def test_printing_includes_what_is_being_typed(page: Page, live_server):
+    open_chart_with_box(page, live_server)
+    type_in_lane_name(page, "Attack twice")
+    page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+    expect(page.locator("#print-sheet .lane-name").nth(1)).to_have_text("Attack twice")
+    page.locator("[data-box]").first.dblclick()
+    page.locator(".box-editor").fill("Greataxe, reckless")
+    page.evaluate("window.dispatchEvent(new Event('beforeprint'))")
+    expect(page.locator("#print-sheet .box-text")).to_have_text("Greataxe, reckless")
+
+
+def test_escape_and_blank_names_put_the_old_name_back(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    name = page.get_by_label("Lane name")
+    type_in_lane_name(page, "Oops")
+    page.keyboard.press("Escape")
+    expect(name).to_have_value("Attack")
+    expect(name).not_to_be_focused()
+    expect(page.locator(".status")).to_have_text("Saved")
+    name.fill("")
+    page.keyboard.press("Enter")
+    expect(name).to_have_value("Attack")
+    # Now that no field is open, Escape deselects the lane.
+    page.keyboard.press("Escape")
+    expect(name).to_have_count(0)
+    assert chart_data_after_save(page, live_server, chart_id)["lanes"][1]["name"] == "Attack"
+
+
+def test_clearing_a_badge_then_clicking_the_next_one_selects_it(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    page.mouse.click(*box_center(page, "b1"))
+    for text in ("1 Rage", "2 Ki"):
+        page.once("dialog", lambda d, text=text: d.accept(text))
+        page.get_by_role("button", name="Add cost badge").click()
+    badges = page.locator('[data-box="b1"] [data-badge]')
+    expect(badges).to_have_count(2)
+    badges.nth(0).click()
+    page.get_by_label("Badge text").fill("")
+    badges.nth(1).click()
+    expect(badges).to_have_count(1)
+    expect(page.get_by_label("Badge text")).to_have_value("2 Ki")
+    assert [b["text"] for b in chart_data_after_save(page, live_server, chart_id)["boxes"][0]["badges"]] == ["2 Ki"]

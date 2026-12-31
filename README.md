@@ -237,6 +237,7 @@ Back up that file to back up your work.
 | Select an arrow | Click it |
 | Label an arrow | Double-click the arrow, or select it and use "Edit label" |
 | Delete | Select a box or arrow and press Delete / Backspace, or use the toolbar |
+| Finish a toolbar field | Enter, Tab, or click anywhere else. Escape puts the old value back |
 | Deselect | Escape, or click empty canvas |
 | Edit a lane | Click its header: the toolbar renames, recolors, adds badges, moves it up/down, adds a lane below, or deletes it. Double-click a header to rename |
 | Add a lane | "+ Add lane" under the last lane, or "Add lane below" in the lane toolbar |
@@ -464,6 +465,7 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/colors.js` | The color swatches and color validation |
 | `js/canvas.js` | SVG rendering and mouse interactions |
 | `js/editor.js` | Editor screen: toolbar, palette, keyboard shortcuts |
+| `js/open-field.js` | The one field being typed in, on the canvas or in the toolbar: when its text goes in the chart, and Enter, Escape, and leaving it |
 | `js/saving.js` | Saves the open chart: autosave, one request at a time, retries, and whether anything is unsaved. Never touches the page |
 | `js/intro.js` | Character questionnaire |
 | `js/print.js` | Builds the printed pages |
