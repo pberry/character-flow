@@ -1368,14 +1368,13 @@ def test_a_cancelled_resize_puts_the_size_back(page: Page, live_server):
     page.mouse.move(x + 80, y + 60, steps=4)
     assert rect.bounding_box()["width"] > before["width"]
 
-    # A save in the middle of the drag picks up the size so far.
+    # A save in the middle of the drag doesn't pick up the size so far.
     page.keyboard.press("ControlOrMeta+s")
     expect(page.locator(".status")).to_have_text("Saved")
     page.locator(".canvas-wrap svg").first.dispatch_event("pointercancel")
     page.mouse.up()
     assert rect.bounding_box() == before
-    # The original size is saved again without another edit.
-    expect(page.locator(".status")).to_have_text("Unsaved changes")
+    # The chart never changed, so there's nothing to save.
     expect(page.locator(".status")).to_have_text("Saved")
     box = chart_data(live_server, chart_id)["boxes"][0]
     assert (box["w"], box["h"]) == (160, 70)

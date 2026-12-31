@@ -1,11 +1,12 @@
 // SVG swim-lane flowchart rendering and pointer interactions.
 
 import { h, s } from "./dom.js";
+import { startConnect, startMove, startResize } from "./drag.js";
 import {
-  SIDES, anchor, boxAt, edgePoints, isCovered, nearestSide, pathD,
+  SIDES, anchor, edgePoints, isCovered, nearestSide, pathD,
   polylineMidpoint, routePoints, suggestEdges,
 } from "./geometry.js";
-import { HEADER_BADGES, HEADER_W, boxMaxRight, layoutBounds, layoutChart, laneAt, printPages } from "./layout.js";
+import { HEADER_BADGES, HEADER_W, layoutBounds, layoutChart, printPages } from "./layout.js";
 import * as M from "./model.js";
 import { BADGE_FONT, LINE_H, badgePathD, badgeType, badgedArea, layoutBadges } from "./badges.js";
 import { shapePathD, textArea } from "./shapes.js";
@@ -322,7 +323,8 @@ export class Canvas {
     this.chart = session.chart;
     this.fields = fields; // Shared with the toolbar, so only one field is ever open.
     this.view = { x: HEADER_W + 20, y: 20, k: 1 };
-    this.drag = null;
+    this.drag = null; // See drag.js.
+    this.pan = null; // Dragging the view, not the chart.
     this.lastDown = null;
     this.editing = null;
     this.ghosts = [];
@@ -549,20 +551,16 @@ export class Canvas {
       return;
     }
     if (anchorEl && boxEl) {
-      this.drag = { type: "connect", from: { box: boxEl.dataset.box, side: anchorEl.dataset.anchor }, pt, target: null };
+      this.drag = startConnect(this.session, boxEl.dataset.box, anchorEl.dataset.anchor, pt);
     } else if (resizeEl && boxEl) {
-      const { id, w, h: height } = M.getBox(this.chart, boxEl.dataset.box);
-      this.drag = { type: "resize", start: pt, w, h: height, wide: this.layout.wide, resize: this.session.startResize(id) };
+      this.drag = startResize(this.session, boxEl.dataset.box, pt);
     } else if (boxEl) {
-      const box = this.absBox(boxEl.dataset.box);
+      const id = boxEl.dataset.box;
       // Clicking a badge selects it; dragging it still moves the box.
-      this.session.select(onBadge ? { type: "badge", owner: box.id, index: badgeIndex } : { type: "box", id: box.id });
+      this.session.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "box", id });
       // Uncovering a box is an edit, so it's saved.
-      if (isCovered(this.layout.boxes.map(badgedArea), box.id)) this.session.bringToFront(box.id);
-      this.drag = {
-        type: "move", id: box.id, dx: pt.x - box.x, dy: pt.y - box.y,
-        x: box.x, y: box.y, w: box.w, h: box.h, lanes: this.layout.lanes, moved: false,
-      };
+      if (isCovered(this.layout.boxes.map(badgedArea), id)) this.session.bringToFront(id);
+      this.drag = startMove(this.session, this.layout, id, pt);
     } else if (groupEl) {
       this.session.select({ type: "group", id: groupEl.dataset.group });
     } else if (itemEl) {
@@ -579,7 +577,7 @@ export class Canvas {
       this.session.select(onBadge ? { type: "badge", owner: id, index: badgeIndex } : { type: "lane", id });
     } else {
       this.session.select(null);
-      this.drag = { type: "pan", sx: e.clientX, sy: e.clientY, vx: this.view.x, vy: this.view.y };
+      this.pan = { dx: this.view.x - e.clientX, dy: this.view.y - e.clientY };
     }
     // After any edit above: a second click still has to count as a double-click.
     this.lastDown = key ? { key, time: now, x: e.clientX, y: e.clientY } : null;
@@ -603,58 +601,34 @@ export class Canvas {
     }
   }
 
-  // Lane a moving box would land in: where its vertical center is.
-  dropLaneFor(d) {
-    return laneAt({ lanes: d.lanes }, d.y + d.h / 2);
-  }
-
   pointerMove(e) {
-    const d = this.drag;
-    if (!d) return;
-    const pt = this.toWorld(e.clientX, e.clientY);
-    if (d.type === "move") {
-      const nx = M.clampX(pt.x - d.dx, d.w, boxMaxRight(this.chart)), ny = M.snap(pt.y - d.dy);
-      if (nx === d.x && ny === d.y) return;
-      d.x = nx;
-      d.y = ny;
+    if (this.pan) {
+      this.view.x = e.clientX + this.pan.dx;
+      this.view.y = e.clientY + this.pan.dy;
+    } else if (this.drag?.to(this.toWorld(e.clientX, e.clientY))) {
       this.lastDown = null; // A drag isn't the first half of a double-click.
-      d.moved = true;
-    } else if (d.type === "resize") {
-      d.resize.to(d.w + pt.x - d.start.x, d.h + pt.y - d.start.y);
-    } else if (d.type === "connect") {
-      d.pt = pt;
-      const over = boxAt(this.layout.boxes, pt);
-      d.target = over && over.id !== d.from.box ? over.id : null;
-    } else if (d.type === "pan") {
-      this.view.x = d.vx + e.clientX - d.sx;
-      this.view.y = d.vy + e.clientY - d.sy;
+    } else {
+      return;
     }
     this.render();
   }
 
-  // The browser took the pointer away in the middle of a drag, e.g. for a touch
-  // gesture. Only a resize has changed the chart by then, so its size goes back.
-  pointerCancel() {
-    const d = this.drag;
+  // Lets go of whatever is being dragged, and returns the drag if it was on the chart.
+  endDrag() {
+    const { drag } = this;
     this.drag = null;
-    if (d?.type === "resize") d.resize.cancel();
+    this.pan = null;
+    return drag;
+  }
+
+  // The browser took the pointer away in the middle of a drag, e.g. for a touch gesture.
+  pointerCancel() {
+    this.endDrag();
     this.render();
   }
 
   pointerUp(e) {
-    const d = this.drag;
-    this.drag = null;
-    if (!d) return;
-    if (d.type === "connect" && d.target) {
-      const target = this.absBox(d.target);
-      const pt = this.toWorld(e.clientX, e.clientY);
-      this.session.connect(d.from, { box: target.id, side: nearestSide(target, pt) });
-    } else if (d.type === "move" && d.moved) {
-      const lane = this.dropLaneFor(d);
-      this.session.moveBox(d.id, lane.id, d.x, d.y - lane.top);
-    } else if (d.type === "resize") {
-      d.resize.drop();
-    }
+    this.endDrag()?.drop(this.toWorld(e.clientX, e.clientY));
     this.render();
   }
 
@@ -689,25 +663,17 @@ export class Canvas {
 
   render() {
     const { selection } = this.session;
-    const d = this.drag;
-    const moving = d?.type === "move" && d.moved;
-    // While a box is being dragged, lanes keep the geometry they had when the
-    // drag started; the box floats and is assigned a lane on drop. Resizing
-    // changes the box itself, so the page edge is held until it's done.
-    this.layout = moving
-      ? layoutChart(this.chart, { frozen: d.lanes, floating: { id: d.id, x: d.x, y: d.y } })
-      : layoutChart(this.chart, d?.type === "resize" ? { wide: d.wide } : {});
-    // The box being dragged is drawn over the others, as it will be once it's dropped.
-    if (moving) this.layout.boxes.sort((a, b) => (a.id === d.id) - (b.id === d.id));
-    this.ghosts = selection?.type === "box" && d?.type !== "connect"
+    this.layout = this.drag ? this.drag.layout() : layoutChart(this.chart);
+    const connect = this.drag?.connect ?? null;
+    this.ghosts = selection?.type === "box" && !connect
       ? suggestEdges(this.layout.boxes, this.chart.edges, selection.id)
       : [];
     drawChart(this.viewport, this.chart, this.layout, {
       prefix: "cv",
       selection,
       ghosts: this.ghosts,
-      connect: d?.type === "connect" ? d : null,
-      dropLane: moving ? this.dropLaneFor(d).id : null,
+      connect,
+      dropLane: this.drag?.dropLane ?? null,
       interactive: true,
     });
     // Keep the chart still on screen when the toolbar above it changes height
@@ -717,8 +683,8 @@ export class Canvas {
     this.lastTop = top;
     const { x, y, k } = this.view;
     this.viewport.setAttribute("transform", `translate(${x} ${y}) scale(${k})`);
-    this.svg.classList.toggle("connecting", d?.type === "connect");
-    this.svg.classList.toggle("panning", d?.type === "pan");
+    this.svg.classList.toggle("connecting", Boolean(connect));
+    this.svg.classList.toggle("panning", Boolean(this.pan));
     this.wrap.style.backgroundSize = `${GRID_PX * k}px ${GRID_PX * k}px`;
     this.wrap.style.backgroundPosition = `${x}px ${y}px`;
     this.positionEditor();

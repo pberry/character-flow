@@ -60,7 +60,7 @@ export const pastPortraitEdge = (chart, boxes = chart.boxes) =>
 // A portrait chart with a box past that edge is "wide": it keeps the landscape
 // width and prints smaller. This is worked out from the boxes and never saved,
 // so switching orientation never moves a box. Pass `wide` to the functions
-// below to hold the answer still while a drag is changing the boxes.
+// below to hold the answer still while a drag previews a change to the boxes.
 export const isWidePortrait = (chart) => orientation(chart) === "portrait" && pastPortraitEdge(chart) > 0;
 const isNarrow = (chart, wide) => orientation(chart) === "portrait" && !wide;
 

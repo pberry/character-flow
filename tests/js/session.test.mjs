@@ -248,31 +248,12 @@ test("the tracker column: items are added, moved, and go with it", () => {
   assert.equal(session.selection, null);
 });
 
-test("a resize is one edit, on dropping it", () => {
+test("resizing a box is an edit only if its size changes", () => {
   const { session, updates, chart } = setup();
   const { w, h } = chart.boxes[0];
-  const resize = session.startResize("b1");
-  resize.to(w + 40, h + 40);
-  resize.to(w + 60, h);
+  session.resizeBox("b1", w + 1, h);
   assert.deepEqual(updates(), []);
-  resize.drop();
+  session.resizeBox("b1", w + 40, h + 40);
   assert.deepEqual(updates(), [EDIT]);
-  assert.equal(chart.boxes[0].w, w + 60);
-
-  const unmoved = session.startResize("b1");
-  unmoved.to(w + 61, h);
-  unmoved.drop();
-  assert.deepEqual(updates(), []);
-});
-
-test("a cancelled resize puts the size back, and says so", () => {
-  const { session, updates, chart } = setup();
-  const { w, h } = chart.boxes[0];
-  session.startResize("b1").cancel();
-  assert.deepEqual(updates(), []);
-  const resize = session.startResize("b1");
-  resize.to(w + 40, h + 40);
-  resize.cancel();
-  assert.deepEqual([chart.boxes[0].w, chart.boxes[0].h], [w, h]);
-  assert.deepEqual(updates(), [EDIT]);
+  assert.deepEqual([chart.boxes[0].w, chart.boxes[0].h], [w + 40, h + 40]);
 });

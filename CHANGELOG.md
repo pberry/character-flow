@@ -5,6 +5,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.9] - 2026-12-31
+
+### Fixed
+- A save in the middle of resizing a box no longer stores the half-finished size. If the page was closed before the
+  drag ended, the chart kept that size.
+
+### Changed
+- Every drag on the chart is a preview until it's dropped. Moving, resizing, and drawing arrows share one module,
+  `drag.js`, tested without a browser.
+
 ## [1.12.8] - 2026-12-31
 
 ### Fixed

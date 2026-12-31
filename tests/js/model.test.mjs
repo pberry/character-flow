@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CHART_VERSION, newChart, normalizeChart, openChart, abilityModifier, formatModifier, addBox, moveBox, resizeBox,
+  CHART_VERSION, newChart, normalizeChart, openChart, abilityModifier, formatModifier, addBox, moveBox, resizeBox, fitSize, MIN_H,
   deleteBox, addEdge, deleteEdge, updateEdge, nextId, paletteGroups, bringToFront, MIN_W,
   addLane, updateLane, moveLane, deleteLane, boxesInLane, defaultLanes, defaultCharacter, setShape, shapeSize, setSidebar,
   nudgeBoxes, setBoxCount,
@@ -278,13 +278,13 @@ test("portrait boxes stop at the portrait edge", () => {
   assert.equal(resizeBox(c, "b1", 5000, 70).w, 160);
 });
 
-test("resizing can use the edge a drag started with", () => {
+test("fitSize says what size a box would get, and leaves it alone", () => {
   const c = portraitChart([20, 600]);
-  const start = boxMaxRight(c);
-  assert.equal(start, BOX_MAX_RIGHT);
-  resizeBox(c, "b2", 100, 70, start);
-  assert.equal(boxMaxRight(c), 700, "every box fits now");
-  assert.equal(resizeBox(c, "b2", 300, 70, start).w, 300, "but the same drag can still grow the box back");
+  assert.equal(boxMaxRight(c), BOX_MAX_RIGHT);
+  const { w, h } = c.boxes[1];
+  assert.deepEqual(fitSize(c, "b2", 5000, 1), { w: BOX_MAX_RIGHT - 600, h: MIN_H });
+  assert.deepEqual([c.boxes[1].w, c.boxes[1].h], [w, h]);
+  assert.equal(fitSize(c, "b99", 100, 100), null);
 });
 
 test("charts default to landscape printing; unknown orientations fall back to it", () => {

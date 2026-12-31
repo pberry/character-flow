@@ -237,6 +237,10 @@ export function createSession(chart, { onUpdate = () => {} } = {}) {
         M.moveBox(chart, id, laneId, x, y);
       },
 
+      resizeBox(id, w, h) {
+        M.resizeBox(chart, id, w, h);
+      },
+
       bringToFront: (id) => M.bringToFront(chart, id),
 
       connect(from, to) {
@@ -280,29 +284,5 @@ export function createSession(chart, { onUpdate = () => {} } = {}) {
         return item;
       },
     }),
-
-    // A box being resized by dragging. `to` changes the chart without an update, so
-    // the caller draws it; `drop` or `cancel` ends it. The page edge stays where it
-    // was, so shrinking a box can't pull the edge in under the pointer.
-    startResize(id) {
-      const { w, h } = M.getBox(chart, id);
-      const maxRight = boxMaxRight(chart);
-      let touched = false;
-      return {
-        to(width, height) {
-          M.resizeBox(chart, id, width, height, maxRight);
-          touched = true;
-        },
-        drop() {
-          const box = M.getBox(chart, id);
-          if (box && (box.w !== w || box.h !== h)) onUpdate({ edited: true, selected: false });
-        },
-        // Reported even though nothing is different: a save may have picked up the size in between.
-        cancel() {
-          M.updateBox(chart, id, { w, h });
-          if (touched) onUpdate({ edited: true, selected: false });
-        },
-      };
-    },
   };
 }

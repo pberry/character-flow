@@ -209,16 +209,17 @@ const TEXT_LINE = 18;
 const tickMinHeight = (box, w = box.w) =>
   box.count ? fitHeight({ ...box, w }, TEXT_LINE, { minH: MIN_H, grid: GRID }) : MIN_H;
 
-// Width stops at the page's right edge; height stays tall enough for the box's
-// tick circles. A drag passes the `maxRight` it started with, so shrinking a
-// box can't pull the edge in under the pointer.
-export function resizeBox(chart, id, w, h, maxRight = boxMaxRight(chart)) {
+// The size a box gets when asked to be w by h, or null if there's no such box. Width
+// stops at the page's right edge; height stays tall enough for the box's tick circles.
+export function fitSize(chart, id, w, h) {
   const box = getBox(chart, id);
   if (!box) return null;
-  const maxW = Math.max(MIN_W, maxRight - box.x);
+  const maxW = Math.max(MIN_W, boxMaxRight(chart) - box.x);
   const nw = Math.min(maxW, Math.max(MIN_W, snap(w)));
-  return updateBox(chart, id, { w: nw, h: Math.max(MIN_H, snap(h), tickMinHeight(box, nw)) });
+  return { w: nw, h: Math.max(MIN_H, snap(h), tickMinHeight(box, nw)) };
 }
+
+export const resizeBox = (chart, id, w, h) => updateBox(chart, id, fitSize(chart, id, w, h));
 
 // Set a box's tick circles (0 removes them). The box grows or shrinks so its
 // text keeps the room it had without circles.
