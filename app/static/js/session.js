@@ -25,10 +25,13 @@ const FIND = {
   sidebar: (chart) => chart.sidebar,
 };
 const OWNERS = ["box", "item", "lane"]; // What can carry badges.
+export const MAX_UNDO = 100;
+// Holding an arrow key nudges many times a second. Undo takes a run of nudges back at once.
+const NUDGE_PAUSE_MS = 1000;
 
 // `onUpdate({ edited, selected })` runs after a command: `edited` when the chart
 // changed, `selected` when something was selected (even if it was already).
-export function createSession(chart, { onUpdate = () => {} } = {}) {
+export function createSession(chart, { onUpdate = () => {}, now = () => performance.now() } = {}) {
   let selection = null;
   let picked = false; // Whether the running command has selected something.
 
@@ -51,21 +54,49 @@ export function createSession(chart, { onUpdate = () => {} } = {}) {
     return ids.length > 1 ? { type: "boxes", ids } : ids.length ? { type: "box", id: ids[0] } : null;
   }
 
+  // The chart as JSON, as it was before each edit, and before each edit that was undone.
+  const undone = [];
+  const done = [];
+  let last = {}; // The last command: { name, at }.
+
+  // Keeps what the chart was, so the edit just made can be undone.
+  function remember(before, continues) {
+    if (!continues) done.push(before);
+    if (done.length > MAX_UNDO) done.shift();
+    undone.length = 0;
+  }
+
+  // Swaps the chart for the latest one in `from`, and keeps this one in `to`. The chart
+  // stays the same object, since saving and drawing hold on to it.
+  function travel(from, to) {
+    if (!from.length) return;
+    to.push(JSON.stringify(chart));
+    for (const key of Object.keys(chart)) delete chart[key];
+    Object.assign(chart, JSON.parse(from.pop()));
+    last = {};
+    // The badge in this place may be another one now.
+    selection = remaining(selection?.type === "badge" ? ownerRef(selection.owner) : selection);
+    onUpdate({ edited: true, selected: true });
+  }
+
   // Runs a command, and says what it did.
-  function run(command) {
+  function run(name, command) {
     const before = JSON.stringify(chart);
     picked = false;
     const result = command();
     const left = remaining(selection);
     if (left !== selection) pick(left);
     const update = { edited: JSON.stringify(chart) !== before, selected: picked };
+    const at = now();
+    if (update.edited) remember(before, name === "nudge" && last.name === "nudge" && at - last.at < NUDGE_PAUSE_MS);
+    last = { name, at };
     if (update.edited || update.selected) onUpdate(update);
     return result;
   }
 
   // Turns methods into commands.
   const commands = (methods) => Object.fromEntries(
-    Object.entries(methods).map(([name, method]) => [name, (...args) => run(() => method(...args))]));
+    Object.entries(methods).map(([name, method]) => [name, (...args) => run(name, () => method(...args))]));
 
   // The ids of the selected box or boxes.
   function boxIds() {
@@ -122,6 +153,13 @@ export function createSession(chart, { onUpdate = () => {} } = {}) {
       const target = find(ref);
       return target && ((ref.type === "lane" || ref.type === "section" ? target.name : target.label) || "");
     },
+
+    // Takes back the last edit, or puts back the last one taken back. A new edit
+    // means there's nothing left to put back.
+    undo: () => travel(done, undone),
+    redo: () => travel(undone, done),
+    get canUndo() { return done.length > 0; },
+    get canRedo() { return undone.length > 0; },
 
     ...commands({
       // ---- selection -----------------------------------------------------

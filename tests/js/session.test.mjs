@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { addBox, newChart } from "../../app/static/js/model.js";
-import { createSession } from "../../app/static/js/session.js";
+import { MAX_UNDO, createSession } from "../../app/static/js/session.js";
 
 const EDIT = { edited: true, selected: false };
 const SELECT = { edited: false, selected: true };
@@ -14,9 +14,11 @@ function setup() {
   const lane = chart.lanes[0].id;
   for (const x of [20, 220, 420]) addBox(chart, { lane, x, y: 20 });
   const updates = [];
-  const session = createSession(chart, { onUpdate: (u) => updates.push(u) });
+  let time = 0;
+  const session = createSession(chart, { onUpdate: (u) => updates.push(u), now: () => time });
   return {
     chart, session, lane,
+    wait(ms) { time += ms; },
     // The updates since last asked.
     updates: () => updates.splice(0),
     select(sel) { session.select(sel); updates.length = 0; },
@@ -256,4 +258,110 @@ test("resizing a box is an edit only if its size changes", () => {
   session.resizeBox("b1", w + 40, h + 40);
   assert.deepEqual(updates(), [EDIT]);
   assert.deepEqual([chart.boxes[0].w, chart.boxes[0].h], [w + 40, h + 40]);
+});
+
+// ---- undo and redo ---------------------------------------------------------
+
+test("undo and redo step through edits, on the same chart object", () => {
+  const { session, updates, chart } = setup();
+  const states = [structuredClone(chart)];
+  const edits = [
+    () => session.setText("b1", "Axe"),
+    () => session.connect({ box: "b1", side: "right" }, { box: "b2", side: "left" }),
+    () => session.addTrackerColumn(),
+    () => session.setOrientation("portrait"),
+    () => { session.select(box("b2")); session.deleteSelection(); },
+  ];
+  for (const edit of edits) {
+    edit();
+    states.push(structuredClone(chart));
+  }
+  assert.equal(session.canRedo, false);
+  updates();
+  for (let i = edits.length - 1; i >= 0; i--) {
+    session.undo();
+    assert.deepEqual(chart, states[i]);
+    assert.deepEqual(updates(), [BOTH]);
+  }
+  assert.equal(session.canUndo, false);
+  for (let i = 1; i < states.length; i++) {
+    session.redo();
+    assert.deepEqual(chart, states[i]);
+  }
+  assert.equal(session.canRedo, false);
+});
+
+test("with nothing to undo or redo, nothing happens", () => {
+  const { session, updates } = setup();
+  session.undo();
+  session.redo();
+  session.select(box("b1"));
+  session.setShape("rect"); // It is already.
+  assert.equal(session.canUndo, false);
+  assert.deepEqual(updates(), [SELECT]);
+});
+
+test("a new edit leaves nothing to redo, but selecting does", () => {
+  const { session } = setup();
+  session.setText("b1", "Axe");
+  session.undo();
+  session.select(box("b2"));
+  assert.equal(session.canRedo, true);
+  session.setText("b2", "Bow");
+  assert.equal(session.canRedo, false);
+});
+
+test("undo keeps the selection when it's still there", () => {
+  const { session, chart } = setup();
+  session.select(box("b1"));
+  session.addBadge("cost", "1");
+  session.addBadge("cost", "2");
+  session.select({ type: "badge", owner: "b1", index: 0 });
+  session.undo();
+  assert.deepEqual(session.selection, box("b1"), "a badge gives way to its box");
+  assert.equal(session.selected(), chart.boxes[0], "found in the chart as it is now");
+
+  const card = session.addCard({ text: "New", color: null }, { viewY: 0 });
+  assert.deepEqual(session.selection, box(card.id));
+  session.undo();
+  assert.equal(session.selection, null);
+});
+
+test("a run of nudges is undone at once", () => {
+  const { session, chart, wait } = setup();
+  const { y } = chart.boxes[0];
+  session.select(box("b1"));
+  for (let i = 0; i < 5; i++) {
+    session.nudge(0, 10);
+    wait(100);
+  }
+  wait(2000);
+  session.nudge(0, 10); // After a pause.
+  session.select(box("b2"));
+  session.nudge(0, 10); // Another box.
+  session.undo();
+  assert.deepEqual([chart.boxes[0].y, chart.boxes[1].y], [y + 60, y]);
+  session.undo();
+  assert.equal(chart.boxes[0].y, y + 50);
+  session.undo();
+  assert.equal(chart.boxes[0].y, y);
+  assert.equal(session.canUndo, false);
+});
+
+test("a nudge right after undo is its own edit", () => {
+  const { session, chart } = setup();
+  session.setText("b1", "Axe");
+  session.select(box("b1"));
+  session.nudge(0, 10);
+  session.undo();
+  session.nudge(0, 10);
+  session.undo();
+  assert.equal(chart.boxes[0].text, "Axe");
+});
+
+test("only so many edits are kept", () => {
+  const { session, chart } = setup();
+  for (let i = 0; i < MAX_UNDO + 5; i++) session.setText("b1", `v${i}`);
+  while (session.canUndo) session.undo();
+  assert.equal(chart.boxes[0].text, "v4");
 });

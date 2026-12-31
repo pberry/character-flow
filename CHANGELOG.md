@@ -5,6 +5,12 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-31
+
+### Added
+- **Undo and redo in the editor**, with ↶ and ↷ at the top, Ctrl/Cmd+Z, and Ctrl/Cmd+Shift+Z or Ctrl+Y. They cover the
+  last 100 edits to the chart since it was opened ([#9](https://github.com/pberry/character-flow/issues/9)).
+
 ## [1.13.0] - 2026-12-31
 
 ### Added

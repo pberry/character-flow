@@ -35,6 +35,7 @@ button, .btn {
 .btn.primary { background: var(--accent); border-color: var(--accent); color: var(--accent-text); }
 .btn.danger { color: var(--danger); }
 .btn.icon { padding: 6px 9px; }
+.btn.icon.history { font-size: 18px; line-height: 1; padding: 6px 5px; }
 
 input, textarea {
   font: inherit; font-size: 14px; color: inherit;

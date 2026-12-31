@@ -1002,6 +1002,46 @@ def test_import_lists_every_problem_to_hand_back_to_an_ai(page: Page, live_serve
     expect(page.get_by_role("button", name="Copy problems for your chatbot")).to_be_visible()
 
 
+def test_undo_and_redo(page: Page, live_server):
+    chart_id = open_chart_with_box(page, live_server)
+    undo, redo = page.get_by_role("button", name="Undo"), page.get_by_role("button", name="Redo")
+    boxes, text = page.locator("[data-box]"), page.locator('[data-box="b1"]')
+    # Undo takes back what was done since the chart was opened.
+    page.reload()
+    expect(boxes).to_have_count(1)
+    expect(undo).to_be_disabled()
+    expect(redo).to_be_disabled()
+
+    page.mouse.dblclick(*box_center(page, "b1"))
+    page.locator(".box-editor").fill("Longbow")
+    # In a text field the browser's own undo applies, not the chart's.
+    page.locator(".box-editor").press("ControlOrMeta+z")
+    expect(page.locator(".box-editor")).to_be_visible()
+    page.locator(".box-editor").fill("Longbow")
+    undo.click()  # Finishes the text, then takes it back.
+    expect(text).to_contain_text("Greataxe")
+    redo.click()
+    expect(text).to_contain_text("Longbow")
+    expect(redo).to_be_disabled()
+
+    page.mouse.click(*box_center(page, "b1"))
+    page.keyboard.press("Delete")
+    expect(boxes).to_have_count(0)
+    page.keyboard.press("ControlOrMeta+z")
+    expect(boxes).to_have_count(1)
+    page.keyboard.press("ControlOrMeta+Shift+Z")
+    expect(boxes).to_have_count(0)
+    page.keyboard.press("ControlOrMeta+z")
+
+    # The page buttons follow, and what's undone is saved.
+    page.get_by_role("button", name="Portrait").click()
+    page.keyboard.press("ControlOrMeta+z")
+    expect(page.get_by_role("button", name="Landscape")).to_have_attribute("aria-pressed", "true")
+    expect(page.locator(".status")).to_have_text("Saved")
+    data = chart_data(live_server, chart_id)
+    assert (data["orientation"], [b["text"] for b in data["boxes"]]) == ("landscape", ["Longbow"])
+
+
 def test_import_says_what_it_had_to_change(page: Page, live_server):
     page.context.grant_permissions(["clipboard-read", "clipboard-write"])
     create_character(page, live_server)

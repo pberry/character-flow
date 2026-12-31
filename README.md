@@ -241,6 +241,7 @@ Back up that file to back up your work.
 | Select an arrow | Click it |
 | Label an arrow | Double-click the arrow, or select it and use "Edit label" |
 | Delete | Select a box or arrow and press Delete / Backspace, or use the toolbar |
+| Undo / redo | ↶ and ↷ at the top, or Ctrl/Cmd+Z and Ctrl/Cmd+Shift+Z (or Ctrl+Y). A run of quick nudges counts as one edit. While typing, they undo the typing instead |
 | Finish a toolbar field | Enter, Tab, or click anywhere else. Escape puts the old value back |
 | Deselect | Escape, or click empty canvas |
 | Edit a lane | Click its header: the toolbar renames, recolors, adds badges, moves it up/down, adds a lane below, or deletes it. Double-click a header to rename |
@@ -387,7 +388,9 @@ reused for `CHARFLOW_STATS_TTL` seconds.
 
 - Tested in Google Chrome. Safari and Firefox should work but haven't been checked.
 - On touch screens, cards can't be dragged from the palette (tap a card to add it instead), and there's no pinch zoom.
-- No undo or version history yet. Use "Duplicate" on the home page to keep a snapshot before big changes.
+- Undo covers the last 100 edits and starts over when the chart is opened again, and it doesn't cover the character
+  questionnaire or the chart's name. There are no saved versions yet: use "Duplicate" on the home page to keep a
+  snapshot before big changes.
 - Lose your edit link and only the operator can reissue it (`app.admin reset-link`); there's no self-service recovery.
   An exported file gets the chart back as a new chart, with new links, but not the old links.
 - Export is only in the editor, so a view link can't export. "Make a copy" first.
@@ -467,7 +470,7 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/ticks.js` | Pure tick circles: count limits, and where a box's circles go inside its outline |
 | `js/model.js` | Pure chart operations (boxes, edges, ids, palette, ability modifiers) |
 | `js/colors.js` | The color swatches and color validation |
-| `js/session.js` | Editing the open chart: what's selected, every change to the chart, and whether anything really changed. Never touches the page |
+| `js/session.js` | Editing the open chart: what's selected, every change to the chart, whether anything really changed, and undo. Never touches the page |
 | `js/drag.js` | Dragging on the chart: moving, resizing, and drawing arrows, as previews that become one edit when dropped |
 | `js/canvas.js` | SVG rendering, mouse interactions, and the questions asked before a change |
 | `js/editor.js` | Editor screen: toolbar, palette, keyboard shortcuts |

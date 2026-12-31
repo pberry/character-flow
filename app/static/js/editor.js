@@ -122,7 +122,14 @@ export function showEditor(container, chartRecord) {
   });
 
   // Text and number fields, in the toolbar and on the canvas.
-  const fields = createOpenField({ onTyping: (typing) => saver.setTyping(typing) });
+  let typing = false;
+  const fields = createOpenField({
+    onTyping(value) {
+      typing = value;
+      saver.setTyping(value);
+      showHistory();
+    },
+  });
 
   // Set while a toolbar field puts its text in the chart. Rebuilding the toolbar then
   // would replace the button being clicked, or the control that focus is moving to.
@@ -143,6 +150,8 @@ export function showEditor(container, chartRecord) {
     // The toolbar comes before the canvas, which makes up for a change in its height.
     onUpdate(update) {
       if (update.edited) saver.edited();
+      showHistory();
+      showOrientation();
       if (update.selected || !storingField) renderToolbar();
       canvas.updated(update);
     },
@@ -344,9 +353,25 @@ export function showEditor(container, chartRecord) {
   }
   function setOrientation(o) {
     session.setOrientation(o);
-    showOrientation();
   }
   showOrientation();
+
+  // Text still being typed counts as the last edit.
+  function undo() {
+    fields.finish();
+    session.undo();
+  }
+  function redo() {
+    fields.finish();
+    session.redo();
+  }
+  const undoBtn = h("button", { class: "btn icon history", title: "Undo (Ctrl/Cmd+Z)", "aria-label": "Undo", onclick: undo }, "↶");
+  const redoBtn = h("button", { class: "btn icon history", title: "Redo (Ctrl/Cmd+Shift+Z)", "aria-label": "Redo", onclick: redo }, "↷");
+  function showHistory() {
+    undoBtn.disabled = !session.canUndo && !typing;
+    redoBtn.disabled = !session.canRedo;
+  }
+  showHistory();
 
   // The paper has to match the screen, typing included.
   function preparePrint() {
@@ -371,6 +396,8 @@ export function showEditor(container, chartRecord) {
       h("button", { class: "btn", title: "Download this chart as a file to keep as a backup", onclick: () => downloadChart(chartRecord) }, "Export"),
       h("span", { class: "spacer" }),
       status,
+      undoBtn,
+      redoBtn,
       h("button", { class: "btn", title: "Zoom out", onclick: () => canvas.zoomBy(1 / 1.2) }, "−"),
       h("button", { class: "btn", title: "Zoom in", onclick: () => canvas.zoomBy(1.2) }, "+"),
       h("button", { class: "btn", onclick: () => canvas.fitView() }, "Fit"),
@@ -401,6 +428,13 @@ export function showEditor(container, chartRecord) {
     // The chart behind an open dialog stays as it is, and Enter presses a focused button or link.
     if (document.querySelector("dialog[open]")) return;
     if (e.key === "Enter" && (tag === "BUTTON" || tag === "A")) return;
+    const key = e.key.toLowerCase();
+    if ((e.metaKey || e.ctrlKey) && !e.altKey && (key === "z" || key === "y")) {
+      e.preventDefault();
+      if (key === "y" || e.shiftKey) redo();
+      else undo();
+      return;
+    }
     if (e.key === "Delete" || e.key === "Backspace") {
       e.preventDefault();
       canvas.deleteSelection();
