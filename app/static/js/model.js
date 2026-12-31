@@ -1,9 +1,8 @@
 import { COLORS } from "./colors.js";
-import { BOX_MAX_RIGHT, BOX_MIN_X, BOX_MIN_Y, boxMaxRight, orientation } from "./layout.js";
-import { normalizeBadges } from "./badges.js";
-import { forgetBox, normalizeGroups } from "./groups.js";
+import { BOX_MAX_RIGHT, BOX_MIN_X, BOX_MIN_Y, boxMaxRight } from "./layout.js";
+import { forgetBox } from "./groups.js";
 import { isShape, minSize } from "./shapes.js";
-import { disableSidebar, enableSidebar, normalizeSidebar } from "./sidebar.js";
+import { disableSidebar, enableSidebar } from "./sidebar.js";
 import { clampCount, fitHeight, heightForCount } from "./ticks.js";
 
 // Pure chart-state operations. Functions mutate the chart passed in and return
@@ -49,58 +48,12 @@ export function defaultCharacter() {
   };
 }
 
-// The format of a chart's data. See transfer.js before changing it: exported
+// The format of a chart's data (read by format.js). See transfer.js before changing it: exported
 // files must keep importing, and stored charts would need upgrading too.
 export const CHART_VERSION = 2;
-export const isNewerVersion = (version) => version > CHART_VERSION;
 
 export function newChart(character = defaultCharacter()) {
   return { version: CHART_VERSION, character, lanes: defaultLanes(), boxes: [], edges: [], sidebar: null, groups: [], orientation: "landscape" };
-}
-
-// A chart that's already stored (or shipped as an example), ready to use. Throws an
-// Error that can be shown to the player when only newer code can read it: a tab left
-// open since before an update would drop what it doesn't know, then save the rest.
-export function openChart(data) {
-  if (isNewerVersion(data?.version)) {
-    throw new Error("This chart was saved by a newer version of Character Flow. Reload this page, then open the chart again.");
-  }
-  return normalizeChart(data);
-}
-
-// Fill in anything missing from older or hand-edited data. Fields this code doesn't
-// know are kept, on every part of the chart: a later release may have added them.
-export function normalizeChart(data) {
-  const chart = { ...newChart(), ...(data || {}) };
-  chart.character = { ...defaultCharacter(), ...(chart.character || {}) };
-  for (const key of ["abilities", "weapons", "spells", "features"]) {
-    if (!Array.isArray(chart.character[key])) chart.character[key] = [];
-  }
-  chart.orientation = orientation(chart);
-  if (!Array.isArray(chart.lanes) || !chart.lanes.length) chart.lanes = defaultLanes();
-  chart.lanes = chart.lanes.map((l) => ({ ...l, badges: normalizeBadges(l.badges) }));
-  chart.sidebar = normalizeSidebar(chart.sidebar);
-  const laneIds = new Set(chart.lanes.map((l) => l.id));
-  chart.boxes = (Array.isArray(chart.boxes) ? chart.boxes : []).map((b) => {
-    const box = laneIds.has(b.lane) ? { ...b } : { ...b, lane: chart.lanes[0].id };
-    if (!isShape(box.shape)) box.shape = "rect";
-    box.badges = normalizeBadges(box.badges);
-    const count = clampCount(box.count);
-    if (count) {
-      box.count = count;
-      box.h = Math.max(box.h, tickMinHeight(box));
-    } else {
-      delete box.count;
-    }
-    return box;
-  });
-  pullOntoPage(chart);
-  const ids = new Set(chart.boxes.map((b) => b.id));
-  chart.groups = normalizeGroups(chart.groups, ids);
-  chart.edges = (Array.isArray(chart.edges) ? chart.edges : []).filter(
-    (e) => e && e.from && e.to && ids.has(e.from.box) && ids.has(e.to.box),
-  );
-  return chart;
 }
 
 export function abilityModifier(score) {
@@ -206,7 +159,7 @@ export const MIN_H = 30;
 
 // A box with tick circles keeps at least one line of text above them.
 const TEXT_LINE = 18;
-const tickMinHeight = (box, w = box.w) =>
+export const tickMinHeight = (box, w = box.w) =>
   box.count ? fitHeight({ ...box, w }, TEXT_LINE, { minH: MIN_H, grid: GRID }) : MIN_H;
 
 // The size a box gets when asked to be w by h, or null if there's no such box. Width

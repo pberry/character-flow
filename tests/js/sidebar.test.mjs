@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  SIDE_W, MAX_COUNT, ITEM_W, ITEM_BADGES, sideWidth, normalizeSidebar, enableSidebar, disableSidebar,
+  SIDE_W, MAX_COUNT, ITEM_W, ITEM_BADGES, sideWidth, enableSidebar, disableSidebar,
   getSection, addSection, renameSection, moveSection, deleteSection, allItems, findItem, getItem,
   addItem, updateItem, moveItem, deleteItem, estimateLines, tickPositions, layoutSidebar,
 } from "../../app/static/js/sidebar.js";
@@ -24,21 +24,6 @@ test("no column by default; enabling adds the four default sections once", () =>
   assert.equal(allItems(chart).length, 1, "enabling again keeps what's there");
   disableSidebar(chart);
   assert.equal(chart.sidebar, null);
-});
-
-test("normalizeSidebar fills in and drops malformed data", () => {
-  assert.equal(normalizeSidebar(null), null);
-  assert.equal(normalizeSidebar("x"), null);
-  assert.deepEqual(normalizeSidebar({}), { sections: [] });
-  const n = normalizeSidebar({
-    sections: [
-      { id: "s1", name: "  ", items: [{ id: "t1", text: 5, count: 99, badges: [{ type: "cost", text: "1" }, { type: "nope", text: "x" }] }, null] },
-      { name: "no id" },
-    ],
-  });
-  assert.deepEqual(n, {
-    sections: [{ id: "s1", name: "Section", items: [{ id: "t1", text: "", count: MAX_COUNT, badges: [{ type: "cost", text: "1" }] }] }],
-  });
 });
 
 test("sections: add after, rename, move, delete", () => {
@@ -141,7 +126,4 @@ test("items: optional color, kept only when valid", () => {
   assert.equal(a.color, "#fecaca");
   updateItem(chart, a.id, { color: "red" });
   assert.equal("color" in a, false, "an invalid color clears it");
-  const n = normalizeSidebar({ sections: [{ id: "s1", items: [{ id: "t1", color: "#BBF7D0" }, { id: "t2", color: "url(x)" }] }] });
-  assert.equal(n.sections[0].items[0].color, "#BBF7D0");
-  assert.equal("color" in n.sections[0].items[1], false);
 });

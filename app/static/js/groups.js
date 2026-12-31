@@ -21,20 +21,6 @@ function newId(items) {
   return `g${max + 1}`;
 }
 
-// Valid groups whose boxes exist; groups left with no boxes are dropped.
-export function normalizeGroups(groups, boxIds) {
-  const ids = new Set(boxIds);
-  return (Array.isArray(groups) ? groups : [])
-    .filter((g) => g && typeof g.id === "string")
-    .map((g) => ({
-      ...g,
-      boxes: [...new Set((Array.isArray(g.boxes) ? g.boxes : []).filter((b) => ids.has(b)))],
-      label: typeof g.label === "string" ? g.label : "",
-      style: STYLE_IDS.has(g.style) ? g.style : "bracket",
-    }))
-    .filter((g) => g.boxes.length);
-}
-
 const groups = (chart) => (chart.groups ||= []);
 
 export function getGroup(chart, id) {

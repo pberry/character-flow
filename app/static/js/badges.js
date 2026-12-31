@@ -22,13 +22,6 @@ export const badgeType = (id) => BY_ID.get(id) || null;
 // ---- badge lists ----------------------------------------------------------
 // These work on anything with a `badges` array: boxes, tracker items, and lanes.
 
-// Valid badges only, with trimmed text. `color` is kept only when it's valid.
-export function normalizeBadges(list) {
-  return (Array.isArray(list) ? list : [])
-    .filter((g) => g && badgeType(g.type) && typeof g.text === "string" && g.text.trim())
-    .map(({ color, ...g }) => ({ ...g, text: g.text.trim(), ...(isColor(color) ? { color } : {}) }));
-}
-
 // The fill a badge is drawn with: its own color, or its type's.
 export const badgeFill = (badge) => (isColor(badge.color) ? badge.color : badgeType(badge.type)?.fill);
 

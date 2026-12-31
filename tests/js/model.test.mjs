@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  CHART_VERSION, newChart, normalizeChart, openChart, abilityModifier, formatModifier, addBox, moveBox, resizeBox, fitSize, MIN_H,
+  newChart, abilityModifier, formatModifier, addBox, moveBox, resizeBox, fitSize, MIN_H,
   deleteBox, addEdge, deleteEdge, updateEdge, nextId, paletteGroups, bringToFront, MIN_W,
   addLane, updateLane, moveLane, deleteLane, boxesInLane, defaultLanes, defaultCharacter, setShape, shapeSize, setSidebar,
   nudgeBoxes, setBoxCount,
@@ -66,11 +66,6 @@ test("nudging moves boxes together and stops at the lane and page edges", () => 
   assert.deepEqual(nudgeBoxes(c, ["nope"], 10, 0), []);
 });
 
-test("normalizeChart pulls off-page boxes back onto the page", () => {
-  const c = normalizeChart({ boxes: [{ id: "b1", lane: "l1", x: 3000, y: 10, w: 160, h: 70 }] });
-  assert.equal(c.boxes[0].x + c.boxes[0].w, BOX_MAX_RIGHT);
-});
-
 test("edges reject self loops, duplicates and unknown boxes", () => {
   const c = newChart();
   const a = addBox(c), b = addBox(c, { x: 300 });
@@ -108,15 +103,6 @@ test("bringToFront moves box to end", () => {
   addBox(c);
   bringToFront(c, a.id);
   assert.equal(c.boxes.at(-1).id, a.id);
-});
-
-test("normalizeChart fills defaults and drops dangling edges", () => {
-  const c = normalizeChart({ boxes: [{ id: "b1" }], edges: [{ from: { box: "b1" }, to: { box: "b9" } }] });
-  assert.equal(c.character.abilities.length, 6);
-  assert.equal(c.edges.length, 0);
-  assert.equal(c.lanes.length, 5);
-  assert.equal(c.boxes[0].lane, "l1");
-  assert.deepEqual(normalizeChart(null).boxes, []);
 });
 
 test("palette groups come from character answers", () => {
@@ -187,36 +173,9 @@ test("setShape grows a box to the shape's minimum, never shrinks it", () => {
   assert.equal(b.shape, "rect");
 });
 
-test("normalizeChart gives old or unknown boxes the rectangle shape", () => {
-  const c = normalizeChart({
-    lanes: defaultLanes(),
-    boxes: [
-      { id: "b1", lane: "l1", x: 20, y: 10, w: 160, h: 70 },
-      { id: "b2", lane: "l1", x: 220, y: 10, w: 160, h: 70, shape: "blob" },
-      { id: "b3", lane: "l1", x: 420, y: 10, w: 160, h: 90, shape: "diamond" },
-    ],
-  });
-  assert.deepEqual(c.boxes.map((b) => b.shape), ["rect", "rect", "diamond"]);
-});
-
 test("the Decision? palette card is a diamond", () => {
   const flow = paletteGroups(defaultCharacter()).find((g) => g.title === "Flow");
   assert.equal(flow.items.find((i) => i.label === "Decision?").shape, "diamond");
-});
-
-test("normalizeChart keeps valid badges and drops the rest", () => {
-  const c = normalizeChart({
-    lanes: defaultLanes(),
-    boxes: [
-      { id: "b1", lane: "l1", x: 20, y: 10, w: 160, h: 70 },
-      {
-        id: "b2", lane: "l1", x: 220, y: 10, w: 160, h: 70,
-        badges: [{ type: "cost", text: " 1 FP " }, { type: "zap", text: "x" }, { type: "duration", text: "" }, null],
-      },
-    ],
-  });
-  assert.deepEqual(c.boxes[0].badges, []);
-  assert.deepEqual(c.boxes[1].badges, [{ type: "cost", text: "1 FP" }]);
 });
 
 test("turning on the tracker column pulls boxes past the narrower page back in", () => {
@@ -236,28 +195,11 @@ test("turning on the tracker column pulls boxes past the narrower page back in",
   assert.equal(c.sidebar, null);
 });
 
-test("normalizeChart keeps a valid tracker column and pulls boxes onto the narrower page", () => {
-  const c = normalizeChart({
-    lanes: defaultLanes(),
-    boxes: [{ id: "b1", lane: "l1", x: 800, y: 10, w: 160, h: 70 }],
-    sidebar: { sections: [{ id: "s1", name: "Gear", items: [{ id: "t1", text: "Boots", count: 2 }] }] },
-  });
-  assert.equal(c.sidebar.sections[0].items[0].count, 2);
-  assert.equal(c.boxes[0].x + c.boxes[0].w, BOX_MAX_RIGHT - 200);
-  assert.equal(normalizeChart({}).sidebar, null);
-});
-
 const portraitChart = (xs, extra = {}) => ({
   ...newChart(), orientation: "portrait", ...extra,
   boxes: xs.map((x, i) => ({ id: `b${i + 1}`, lane: "l1", x, y: 10, w: 160, h: 70, text: "", badges: [] })),
 });
 const xs = (c) => c.boxes.map((b) => b.x);
-
-test("loading a wide portrait chart moves nothing", () => {
-  assert.deepEqual(xs(normalizeChart(portraitChart([20, 220, 420, 620, 820]))), [20, 220, 420, 620, 820]);
-  // Past the landscape edge is still off the page.
-  assert.deepEqual(xs(normalizeChart(portraitChart([20, 2000]))), [20, 820]);
-});
 
 test("adding the tracker column in portrait goes wide instead of stacking boxes", () => {
   const c = portraitChart([20, 220, 420]);
@@ -287,18 +229,10 @@ test("fitSize says what size a box would get, and leaves it alone", () => {
   assert.equal(fitSize(c, "b99", 100, 100), null);
 });
 
-test("charts default to landscape printing; unknown orientations fall back to it", () => {
-  assert.equal(newChart().orientation, "landscape");
-  assert.equal(normalizeChart({}).orientation, "landscape");
-  assert.equal(normalizeChart({ orientation: "sideways" }).orientation, "landscape");
-  assert.equal(normalizeChart({ orientation: "portrait" }).orientation, "portrait");
-});
-
 test("boxes have no tick circles by default", () => {
   const c = newChart();
   const b = addBox(c, {});
   assert.equal(b.count, undefined);
-  assert.equal(normalizeChart(c).boxes[0].count, undefined);
 });
 
 test("setBoxCount grows the box so its text keeps its room, and shrinks it back", () => {
@@ -335,53 +269,4 @@ test("changing shape keeps room for the tick circles", () => {
   setBoxCount(c, b.id, 8);
   setShape(c, b.id, "document");
   assert.ok(layoutTicks(b).text.h >= 17.5);
-});
-
-test("normalizeChart cleans up box counts and fits them", () => {
-  const c = newChart();
-  const lane = c.lanes[0].id;
-  c.boxes = [
-    { id: "b1", lane, x: 20, y: 10, w: 160, h: 30, text: "", color: "#fff", count: 12.9 },
-    { id: "b2", lane, x: 220, y: 10, w: 160, h: 70, text: "", color: "#fff", count: -1 },
-    { id: "b3", lane, x: 420, y: 10, w: 160, h: 70, text: "", color: "#fff", count: 999 },
-  ];
-  const [b1, b2, b3] = normalizeChart(c).boxes;
-  assert.equal(b1.count, 12);
-  assert.ok(layoutTicks(b1).text.h >= 17.5);
-  assert.equal(b2.count, undefined);
-  assert.equal(b3.count, MAX_COUNT);
-});
-
-test("openChart refuses a chart from a newer version and opens the rest", () => {
-  assert.throws(() => openChart({ ...newChart(), version: CHART_VERSION + 1 }), /newer version of Character Flow.*Reload/);
-  assert.equal(openChart(newChart()).version, CHART_VERSION);
-  // Data from before versions were written, or none at all, is filled in.
-  assert.equal(openChart({}).version, CHART_VERSION);
-  assert.equal(openChart(null).version, CHART_VERSION);
-});
-
-test("normalizeChart keeps fields it doesn't know on every part of a chart", () => {
-  const glow = { glow: true };
-  const badges = [{ type: "cost", text: "1", ...glow }];
-  const c = normalizeChart({
-    ...newChart(), ...glow,
-    lanes: [{ id: "l1", name: "Attack", color: "#fecaca", badges, ...glow }],
-    boxes: ["b1", "b2"].map((id) => ({ id, lane: "l1", x: 20, y: 10, w: 160, h: 70, text: "", color: "#ffffff", badges, ...glow })),
-    edges: [{ id: "e1", from: { box: "b1", side: "right" }, to: { box: "b2", side: "left" }, ...glow }],
-    groups: [{ id: "g1", boxes: ["b1"], label: "", style: "bracket", ...glow }],
-    sidebar: { ...glow, sections: [{ id: "s1", name: "Gear", ...glow, items: [{ id: "i1", text: "Rope", count: 0, badges, ...glow }] }] },
-  });
-  const [section] = c.sidebar.sections;
-  const parts = {
-    chart: c, lane: c.lanes[0], "lane badge": c.lanes[0].badges[0], box: c.boxes[0], "box badge": c.boxes[0].badges[0],
-    arrow: c.edges[0], group: c.groups[0], "tracker column": c.sidebar, section, item: section.items[0],
-    "item badge": section.items[0].badges[0],
-  };
-  for (const [name, part] of Object.entries(parts)) assert.equal(part.glow, true, name);
-});
-
-test("a tracker item's invalid color is dropped", () => {
-  const items = [{ id: "i1", text: "Rope", color: "blue" }, { id: "i2", text: "Torch", color: "#fecaca" }];
-  const c = normalizeChart({ ...newChart(), sidebar: { sections: [{ id: "s1", name: "Gear", items }] } });
-  assert.deepEqual(c.sidebar.sections[0].items.map((i) => i.color), [undefined, "#fecaca"]);
 });

@@ -4,8 +4,8 @@ A player has given you a **Character Flow** chart file and asked you to change i
 (https://characterflow.app) draws a tabletop RPG character's combat turn as a flowchart. Each lane is a part of the
 turn (Start of turn, Attack, Bonus Actions…), boxes are choices and actions, and arrows join them.
 
-The player will import your reply as a **new** chart. If the file is broken, import refuses all of it, so follow
-these rules exactly.
+The player will import your reply as a **new** chart. If the file is broken, import refuses all of it. If it only has
+values the app can't use, import changes them or leaves them out, and tells the player. So follow these rules exactly.
 
 - JSON Schema: https://characterflow.app/schema/chart-v2.json
 - This guide: https://characterflow.app/chart-format.md
@@ -185,5 +185,5 @@ its id from every group's `boxes`. Delete any group left with no boxes.
 
 If you can run code, validate the file against https://characterflow.app/schema/chart-v2.json.
 
-If Character Flow says the file is damaged, the player can copy its list of problems back to you. Fix exactly those
-problems and reply with the whole file again.
+If Character Flow says the file is damaged, or that it changed some of it, the player can copy the list back to you.
+Fix exactly those problems and reply with the whole file again.

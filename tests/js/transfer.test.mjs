@@ -1,9 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { addBox, addEdge, CHART_VERSION, newChart, normalizeChart } from "../../app/static/js/model.js";
+import { openChart } from "../../app/static/js/format.js";
+import { addBox, addEdge, CHART_VERSION, newChart } from "../../app/static/js/model.js";
 import {
-  ChartFileError, FILE_FORMAT, MAX_FILE_BYTES, MAX_PROBLEMS, exportChart, exportFilename, parseChartFile, problemReport, readChartFile,
+  ChartFileError, FILE_FORMAT, MAX_FILE_BYTES, MAX_PROBLEMS, exportChart, exportFilename, parseChartFile, problemReport, readChartFile, repairReport,
 } from "../../app/static/js/transfer.js";
 
 const fixture = () => readFileSync(new URL("./fixtures/chart-v2.json", import.meta.url), "utf8");
@@ -33,7 +34,7 @@ test("an exported chart imports unchanged", () => {
   const { text } = exportChart(record());
   const { name, data } = parseChartFile(text);
   assert.equal(name, "Brakka");
-  assert.deepEqual(data, normalizeChart(sampleChart()));
+  assert.deepEqual(data, openChart(sampleChart()));
 });
 
 test("an export holds the chart but neither of its keys", () => {
@@ -67,9 +68,10 @@ test("the filename is the chart's name and date, safe for any file system", () =
 // Breaking change? Don't edit this fixture. It stands for every backup players
 // already hold: bump CHART_VERSION and teach parseChartFile to upgrade it.
 test("a version 2 backup always imports, with every feature intact", () => {
-  const { name, data } = parseChartFile(fixture());
+  const { name, data, repairs } = parseChartFile(fixture());
+  assert.deepEqual(repairs, []);
   assert.equal(name, "Brakka — default tactics");
-  assert.deepEqual(data, normalizeChart(JSON.parse(fixture()).data));
+  assert.deepEqual(data, openChart(JSON.parse(fixture()).data));
   assert.equal(data.boxes.length, 2);
   assert.equal(data.edges[0].label, "yes");
   assert.equal(data.groups[0].label, "While raging");
@@ -111,8 +113,8 @@ test("refuses a missing or unknown version", () => {
   }
 });
 
-// Each of these would crash the editor or the print page, or be dropped without
-// a word by normalizeChart: not acceptable for someone restoring a backup.
+// None of these can be repaired without guessing, or without losing part of the chart:
+// not acceptable for someone restoring a backup.
 const BREAKAGE = {
   "no lanes list": (d) => { delete d.lanes; },
   "empty lanes": (d) => { d.lanes = []; },
@@ -226,6 +228,32 @@ test("the report for an AI assistant lists the problems and points at the guide"
   assert.match(report, /\n- lane 1 \(l1\) is incomplete\n- box 1 \(b1\) has no position\n/);
   assert.match(report, /complete file as JSON/);
   assert.match(report, /https:\/\/flow\.example\.org\/chart-format\.md$/);
+});
+
+test("a file with values that had to be changed imports, and says what they were", () => {
+  const { data, repairs } = parseChartFile(damaged((d) => { d.boxes[0].shape = "blob"; delete d.edges[0].id; }));
+  assert.equal(data.boxes[0].shape, "rect");
+  assert.deepEqual(repairs, [
+    'box 1 (b1) had an unknown shape, "blob", so it\'s now a rectangle',
+    "an arrow had no id, so it's now e1",
+  ]);
+  const report = repairReport(repairs, "https://flow.example.org");
+  assert.match(report, /^Character Flow imported this chart file, but had to change some of it:\n- box 1/);
+  assert.match(report, /complete file as JSON/);
+  assert.match(report, /https:\/\/flow\.example\.org\/chart-format\.md$/);
+});
+
+test("a file with problems is refused, whatever could be repaired", () => {
+  const err = problemsWith(damaged((d) => { d.boxes[0].shape = "blob"; delete d.boxes[1].x; }));
+  assert.deepEqual(err.problems, ["box 2 (b2) has no position"]);
+});
+
+test("a long list of repairs is cut short", () => {
+  const { repairs } = parseChartFile(damaged((d) => {
+    d.boxes[0].badges = Array.from({ length: MAX_PROBLEMS + 5 }, () => null);
+  }));
+  assert.equal(repairs.length, MAX_PROBLEMS + 1);
+  assert.equal(repairs.at(-1), "…and 5 more");
 });
 
 test("refuses a file too large to be a chart without reading it", async () => {

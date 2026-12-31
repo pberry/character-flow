@@ -43,6 +43,9 @@ A file is checked before anything is created. If it's cut off, isn't a chart fil
 with no position, an arrow to a box that isn't there), the import stops and says what's wrong, rather than
 restoring part of a chart.
 
+Smaller faults don't stop an import. A value the app can't use, such as an unknown shape, a badge of an unknown type, or
+more than 20 tick circles, is changed or left out, and the new chart opens with a list of what was changed.
+
 ### Editing a chart with an AI chatbot
 
 A player can give an exported file to ChatGPT, Gemini, Claude or another chatbot, describe the changes, and import
@@ -59,13 +62,14 @@ These are served with `Access-Control-Allow-Origin: *`, and `https://characterfl
 guide), which import ignores, so a chatbot that can't open links still gets the basic rules.
 
 When a file won't import, the home page lists every problem (up to 25), naming items by position and id, and offers
-**Copy problems for your chatbot**: a report to paste back into the chat.
+**Copy problems for your chatbot**: a report to paste back into the chat. The list of what an import changed has a copy
+button too.
 
 The schema and guide repeat the app's lists of shapes, sides, badge types and limits. `tests/js/schema.test.mjs`
 fails when those drift apart, and `tests/test_chart_format.py` checks that the fixture and example charts match the
 schema. Update all three files when the format changes.
 
-Files carry the chart format's version in `data.version`. See `app/static/js/transfer.js` and the PRD before making
+Files carry the chart format's version in `data.version`. See `app/static/js/format.js`, `app/static/js/transfer.js` and the PRD before making
 a breaking change to the format: old files must keep importing, and `tests/js/fixtures/chart-v2.json` is there to
 prove it.
 
@@ -474,7 +478,8 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/arrival.js` | Opens and leaves pages: asks the open page first, and drops a page or an action's next step that comes back after the player has gone elsewhere. Never touches the page |
 | `js/main.js` | Home page, and what each address (home, questionnaire, editor, view page, example) loads and shows |
 | `js/recent.js` | Pure list of this browser's charts, kept in localStorage |
-| `js/transfer.js` | Export a chart to a JSON file, and read and check one for import, listing every problem |
+| `js/format.js` | The chart format's rules: reads a chart's data into a usable chart, and lists what was wrong with it and what was changed |
+| `js/transfer.js` | Exports a chart to a JSON file, reads one for import, and writes the reports for a chatbot |
 | `chart-format.md`, `schema/chart-v2.json`, `llms.txt` | The chart file format for AI assistants, served at `/chart-format.md`, `/schema/chart-v2.json` and `/llms.txt` |
 | `js/links.js` | The edit and view links dialog |
 | `js/view.js` | Read-only view page (reuses the print layout) |

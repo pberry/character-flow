@@ -4,11 +4,12 @@
 
 import * as api from "./api.js";
 import { createArrivals } from "./arrival.js";
-import { h } from "./dom.js";
+import { copyButton, h } from "./dom.js";
 import { showEditor } from "./editor.js";
 import { renderIntro } from "./intro.js";
+import { openChart } from "./format.js";
 import { showLinksDialog } from "./links.js";
-import { newChart, openChart } from "./model.js";
+import { newChart } from "./model.js";
 import { forgetChart, loadRecent, rememberChart } from "./recent.js";
 import { ChartFileError, problemReport, readChartFile } from "./transfer.js";
 import { showView } from "./view.js";
@@ -41,7 +42,8 @@ function mediaVideo(m) {
 }
 
 const SOURCE_URL = "https://github.com/pberry/character-flow";
-// The chart created in this tab, whose links are shown once the editor opens.
+// The chart created in this tab, whose links are shown once the editor opens:
+// { key, repairs }, where `repairs` says what import changed, if it was imported.
 let justCreated = null;
 
 // Redraws the home page's chart list, once there has been one.
@@ -49,12 +51,13 @@ let refreshRecent = () => {};
 
 // Makes a new chart, then opens it at its edit address plus `suffix`. If the player
 // has gone elsewhere by then it isn't opened, but it's listed on the home page.
+// `create` returns the new chart, with `repairs` if there were any.
 function openNew(create, suffix = "") {
   return arrivals.goAfter(async () => {
     const chart = await create();
     rememberChart(chart);
     refreshRecent();
-    justCreated = chart.edit_key;
+    justCreated = { key: chart.edit_key, repairs: chart.repairs };
     return `#/edit/${chart.edit_key}${suffix}`;
   });
 }
@@ -68,21 +71,12 @@ function showHome() {
   // A file that won't import lists its problems, ready to hand back to whatever edited it.
   const problemList = h("ul", { class: "problems", hidden: true });
   const reportBox = h("textarea", { class: "problem-report", readonly: true, hidden: true, rows: 6, "aria-label": "Problems to copy" });
-  const copyProblems = h("button", { class: "btn", type: "button" }, "Copy problems for your chatbot");
+  const copyProblems = copyButton("Copy problems for your chatbot", () => reportBox.value, () => {
+    reportBox.hidden = false;
+    reportBox.select();
+  });
   const fileHelp = h("div", { class: "file-problems", hidden: true }, problemList,
     h("p", { class: "example" }, copyProblems, " If an AI assistant edited this file, paste them back to it to fix."), reportBox);
-  copyProblems.addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(reportBox.value);
-      copyProblems.textContent = "Copied";
-    } catch {
-      // Without clipboard access (e.g. plain http on a LAN) the text is shown to copy by hand.
-      reportBox.hidden = false;
-      reportBox.select();
-      copyProblems.textContent = "Press Ctrl/Cmd+C";
-    }
-  });
-
   function showFileProblems(err) {
     fileHelp.hidden = !(err instanceof ChartFileError);
     if (fileHelp.hidden) return;
@@ -152,8 +146,8 @@ function showHome() {
     const [file] = fileInput.files;
     if (!file) return;
     run(() => openNew(async () => {
-      const { name, data } = await readChartFile(file);
-      return api.createChart(name, data);
+      const { name, data, repairs } = await readChartFile(file);
+      return { ...await api.createChart(name, data), repairs };
     })).finally(() => {
       // Choosing the same file again (after fixing it) must fire another change.
       fileInput.value = "";
@@ -273,9 +267,9 @@ const introPage = (key) => editPage(key, (record) => {
 
 const editorPage = (key) => editPage(key, (record) => {
   const page = showEditor(app, record);
-  if (justCreated === key) {
+  if (justCreated?.key === key) {
+    showLinksDialog(record, { fresh: true, repairs: justCreated.repairs });
     justCreated = null;
-    showLinksDialog(record, { fresh: true });
   }
   return page;
 });

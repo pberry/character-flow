@@ -1002,6 +1002,37 @@ def test_import_lists_every_problem_to_hand_back_to_an_ai(page: Page, live_serve
     expect(page.get_by_role("button", name="Copy problems for your chatbot")).to_be_visible()
 
 
+def test_import_says_what_it_had_to_change(page: Page, live_server):
+    page.context.grant_permissions(["clipboard-read", "clipboard-write"])
+    create_character(page, live_server)
+    page.get_by_text("Greataxe", exact=True).click()
+    expect(page.locator("[data-box]")).to_have_count(1)
+    file = json.loads(open(export_file(page).path(), "rb").read())
+    file["data"]["boxes"][0]["shape"] = "<b>blob</b>"
+    file["data"]["boxes"][0]["badges"] = [{"type": "zap", "text": "x"}]
+    changes = [
+        'box 1 (b1) had an unknown shape, "<b>blob</b>", so it\'s now a rectangle',
+        'box 1 (b1) had a badge of an unknown type, "zap", which was left out',
+    ]
+
+    import_file(page, live_server, "edited.json", json.dumps(file).encode())
+    dialog = page.locator("dialog")
+    expect(dialog).to_contain_text("Bookmark your chart")
+    expect(dialog.locator(".repairs li")).to_have_text(changes)
+    dialog.get_by_role("button", name="Copy these for your chatbot").click()
+    expect(dialog.get_by_role("button", name="Copied")).to_be_visible()
+    report = page.evaluate("navigator.clipboard.readText()")
+    assert all(f"- {c}\n" in report for c in changes)
+    assert report.endswith(live_server + "/chart-format.md")
+    dialog.get_by_role("button", name="Done").click()
+    expect(page.locator("[data-box]")).to_have_count(1)
+
+    # Only said once: the chart is saved with the changes.
+    page.get_by_role("button", name="Links").click()
+    expect(dialog).to_contain_text("Links to this chart")
+    expect(dialog.locator(".repairs")).to_have_count(0)
+
+
 def test_no_html_injection_sinks():
     """Chart text from strangers shows up on view pages, so it must never be
     parsed as HTML (it could read edit links from localStorage)."""

@@ -1,10 +1,10 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
-  GROUP_STYLES, GROUP_PAD, normalizeGroups, getGroup, addGroup, updateGroup, deleteGroup,
+  GROUP_STYLES, GROUP_PAD, getGroup, addGroup, updateGroup, deleteGroup,
   toggleMember, forgetBox, groupRect, groupPathD,
 } from "../../app/static/js/groups.js";
-import { newChart, addBox, deleteBox, deleteLane, normalizeChart, defaultLanes } from "../../app/static/js/model.js";
+import { newChart, addBox, deleteBox, deleteLane } from "../../app/static/js/model.js";
 
 const chartWith = (n) => {
   const c = newChart();
@@ -61,20 +61,6 @@ test("deleting a box takes it out of groups; deleting all of a group's boxes del
   forgetBox(c, "b2");
   deleteGroup(c, "g1");
   assert.deepEqual(c.groups, []);
-});
-
-test("normalizeGroups drops unknown boxes, duplicates, and empty groups", () => {
-  const groups = normalizeGroups([
-    { id: "g1", boxes: ["b1", "b1", "zz"], label: 3, style: "zigzag" },
-    { id: "g2", boxes: ["zz"] },
-    { boxes: ["b1"] },
-    null,
-  ], new Set(["b1"]));
-  assert.deepEqual(groups, [{ id: "g1", boxes: ["b1"], label: "", style: "bracket" }]);
-  assert.deepEqual(normalizeGroups(undefined, new Set()), []);
-  const c = normalizeChart({ lanes: defaultLanes(), boxes: [{ id: "b1", lane: "l1", x: 20, y: 10, w: 160, h: 70 }], groups: [{ id: "g1", boxes: ["b1", "b2"] }] });
-  assert.deepEqual(c.groups[0].boxes, ["b1"]);
-  assert.deepEqual(newChart().groups, []);
 });
 
 test("groupRect pads the members' bounding box", () => {

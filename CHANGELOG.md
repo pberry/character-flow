@@ -5,6 +5,23 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-31
+
+### Added
+- **Import says what it had to change.** Values the app can't use, such as an unknown shape or badge type, more than
+  20 tick circles, or a box past the page edge, used to be changed without a word. The chart still imports, and the
+  dialog that shows its new links lists every change, with a button to copy the list for a chatbot
+  ([#43](https://github.com/pberry/character-flow/issues/43)).
+
+### Fixed
+- Tracker sections, tracker items, and groups without an id are kept and given one. Import used to drop them, and so
+  did opening a chart.
+- Arrows, groups, tracker sections, and tracker items that share an id get their own, so editing one no longer changes
+  another.
+
+### Changed
+- The rules of the chart format have their own module, `format.js`, used by both importing and opening.
+
 ## [1.12.9] - 2026-12-31
 
 ### Fixed

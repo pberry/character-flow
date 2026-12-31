@@ -4,7 +4,7 @@
 // optional color (white when unset).
 // Pure functions, no DOM. `chart.sidebar` is null when there's no column.
 
-import { badgeOverhang, normalizeBadges } from "./badges.js";
+import { badgeOverhang } from "./badges.js";
 import { isColor } from "./colors.js";
 import { MAX_COUNT, TICK, clampCount } from "./ticks.js";
 
@@ -21,28 +21,6 @@ function newId(prefix, items) {
     if (m) max = Math.max(max, Number(m[1]));
   }
   return `${prefix}${max + 1}`;
-}
-
-// Fill in or drop anything malformed. Returns null for no column.
-export function normalizeSidebar(data) {
-  if (!data || typeof data !== "object") return null;
-  const sections = (Array.isArray(data.sections) ? data.sections : []).filter((s) => s && typeof s.id === "string");
-  return {
-    ...data,
-    sections: sections.map((s) => ({
-      ...s,
-      name: typeof s.name === "string" && s.name.trim() ? s.name : "Section",
-      items: (Array.isArray(s.items) ? s.items : [])
-        .filter((i) => i && typeof i.id === "string")
-        .map(({ color, ...i }) => ({
-          ...i,
-          text: typeof i.text === "string" ? i.text : "",
-          count: clampCount(i.count),
-          badges: normalizeBadges(i.badges),
-          ...(isColor(color) ? { color } : {}),
-        })),
-    })),
-  };
 }
 
 // ---- column ----------------------------------------------------------------

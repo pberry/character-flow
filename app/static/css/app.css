@@ -227,6 +227,9 @@ input:focus, textarea:focus { outline: 2px solid var(--select); outline-offset: 
 .link-field { display: flex; gap: 8px; margin-top: 4px; }
 .link-input { flex: 1; min-width: 0; font-family: ui-monospace, Menlo, monospace; font-size: 12px; }
 .links-dialog form { text-align: right; }
+.links-dialog .repairs { border-top: 1px solid var(--border); margin: 16px 0; }
+.links-dialog .repairs ul { max-height: 30vh; overflow-y: auto; padding-left: 1.4em; font-size: 14px; overflow-wrap: anywhere; }
+.links-dialog .problem-report { width: 100%; box-sizing: border-box; font: 12px/1.4 ui-monospace, monospace; }
 
 /* ---- view page: the chart as it prints, sized to the window ---- */
 .viewer { min-height: 100%; }

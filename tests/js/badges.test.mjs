@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import {
   BADGE_TYPES, badgeType, badgeSize, badgePathD, layoutBadges, wrapText, badgeOverhang,
-  addBadge, updateBadge, removeBadge, normalizeBadges, setBadgeColor, badgeFill, badgedArea,
+  addBadge, updateBadge, removeBadge, setBadgeColor, badgeFill, badgedArea,
 } from "../../app/static/js/badges.js";
 import { nearestOutlinePoint, shapePoints } from "../../app/static/js/shapes.js";
 
@@ -125,11 +125,6 @@ test("badge lists: add, edit, and remove; empty text or unknown types are refuse
   assert.equal(item.badges.length, 1);
 });
 
-test("normalizeBadges keeps valid badges only", () => {
-  assert.deepEqual(normalizeBadges([{ type: "cost", text: " 1 " }, { type: "x", text: "y" }, null]), [{ type: "cost", text: "1" }]);
-  assert.deepEqual(normalizeBadges(undefined), []);
-});
-
 test("badgeOverhang measures badges sticking out above, right, and below", () => {
   assert.deepEqual(badgeOverhang({ w: 160, h: 70, shape: "rect", badges: [] }), { top: 0, right: 0, bottom: 0, left: 0 });
   const o = badgeOverhang({ w: 160, h: 70, shape: "rect", badges: [{ type: "cost", text: "1 FP" }] });
@@ -149,10 +144,6 @@ test("badges can have their own color, or fall back to their type's", () => {
   setBadgeColor(target, 0, null);
   assert.deepEqual(target.badges[0], { type: "cost", text: "2 FP" });
   assert.equal(setBadgeColor(target, 5, "#bbf7d0"), null);
-  assert.deepEqual(
-    normalizeBadges([{ type: "cost", text: "1", color: "#fecaca" }, { type: "cost", text: "2", color: "blue" }]),
-    [{ type: "cost", text: "1", color: "#fecaca" }, { type: "cost", text: "2" }],
-  );
 });
 
 test("badgedArea is the box's own area, grown to hold its badges", () => {

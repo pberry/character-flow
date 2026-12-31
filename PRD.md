@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.9**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.13.0**.
 
 ## Problem
 
@@ -105,8 +105,10 @@ build a character-specific combat flowchart and print it to keep at the table.
 - Players can keep their own backups, since there's no account to recover a chart from. Each chart exports from the
   editor as its own JSON file, holding its name and data and **never its keys**.
 - Importing a file from the home page always creates a **new chart with new links**. It never overwrites a chart.
-- A file imports completely or not at all. Files are checked in the browser before anything is created, and the
-  player is told what's wrong. The server's usual limits (body size, chart count, hourly limit) still apply.
+- Import never changes or drops anything without saying so. Files are checked in the browser before anything is
+  created. A file with something that can't be fixed without guessing, such as a box with no position, is refused, and
+  the player is told what's wrong. Values the app can't use are changed as little as possible, and the player gets a
+  list of the changes. The server's usual limits (body size, chart count, hourly limit) still apply.
 - **Every exported file must keep importing, forever.** The chart's `version` is the file's version. Optional new
   fields need no bump; a breaking change bumps `CHART_VERSION` and adds an upgrade from the old version, for files
   and for charts already stored. A frozen version 2 fixture test fails if that's skipped.
@@ -121,7 +123,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 - Every exported file says where its guide and schema are (`$schema` and `help`), so it explains itself even to a
   chatbot that can't open links.
 - A file that won't import lists every problem at once (up to 25) and can be copied as a report for the chatbot,
-  so one round trip fixes it.
+  so one round trip fixes it. The list of what an import changed can be copied the same way.
 - A file the schema accepts must import without losing anything. Tests keep the schema and guide in step with the
   app.
 
@@ -267,6 +269,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-31 | An action that finishes after the player has gone elsewhere is still completed, but doesn't move them. A chart made that way is listed on the home page, and its links are shown when it's first opened | The chart already exists on the server, so hiding it would lose it, and being pulled off a page is worse than opening the chart from the list. One module (`arrival.js`) owns the rule: 1.12.5 fixed it for pages that load and missed five actions |
 | 2026-12-31 | Every edit to an open chart goes through one module (`session.js`), which compares the chart before and after to decide whether it was an edit | Each command had to remember to report itself: 1.12.6 fixed one that didn't, and several reported edits that changed nothing, against the 2026-12-30 rule for clicks. Comparing the whole chart is simple and quick enough at this size, and gives undo ([#9](https://github.com/pberry/character-flow/issues/9)) one place to start from |
 | 2026-12-31 | Dragging never changes the chart; only the drop does | Resizing changed it on every move, so cancelling needed its own undo (1.12.4), the page edge had to be held by hand, and an autosave could store a half-finished size. As a preview (`drag.js`), all three go away |
+| 2026-12-31 | Import changes values it can't use and lists the changes, rather than refusing the file ([#43](https://github.com/pberry/character-flow/issues/43)) | Owner's call. A wrong shape shouldn't cost a player the whole import, but they have to find out. Narrows "a file imports completely or not at all": what can't be fixed without guessing is still refused. Missing and repeated ids that nothing refers to are replaced, so nothing is dropped over an id. A test puts junk in every field of the fixture and fails if a change goes unreported |
 
 ## Roadmap
 
@@ -323,13 +326,14 @@ Shipped in v1.12.8: actions that change nothing aren't edits.
 
 Shipped in v1.12.9: a drag changes the chart only when it's dropped.
 
+Shipped in v1.13.0: import says what it had to change ([#43](https://github.com/pberry/character-flow/issues/43)).
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
 - [#7](https://github.com/pberry/character-flow/issues/7) Keep lane headers visible when panning
 - [#8](https://github.com/pberry/character-flow/issues/8) Touch support
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
-- [#43](https://github.com/pberry/character-flow/issues/43) Import: refuse or warn about values it would quietly change
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
 - [#58](https://github.com/pberry/character-flow/issues/58) Keep a copy of unsaved changes in the browser when a save fails
