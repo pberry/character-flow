@@ -32,3 +32,12 @@ _Avoid_: Dirty, pending edits
 The one text or number field in the editor that a player is typing in. What's typed there isn't part of the chart until
 the field is finished.
 _Avoid_: Active edit, draft
+
+**Arrival**:
+Opening one of the app's pages: leaving the page before it, loading what the new one needs, and showing it.
+_Avoid_: Navigation, routing
+
+**Late**:
+Said of a page or an action whose answer comes back after the player has gone somewhere else. A late page is dropped; a
+late action is completed, but doesn't move the player.
+_Avoid_: Stale, cancelled

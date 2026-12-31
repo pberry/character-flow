@@ -3,6 +3,7 @@
 // to the server.
 
 import * as api from "./api.js";
+import { createArrivals } from "./arrival.js";
 import { h } from "./dom.js";
 import { showEditor } from "./editor.js";
 import { renderIntro } from "./intro.js";
@@ -13,20 +14,6 @@ import { ChartFileError, problemReport, readChartFile } from "./transfer.js";
 import { showView } from "./view.js";
 
 const app = document.getElementById("app");
-// The open page, if it needs closing: { close, leave }. `leave` is optional, and
-// says whether everything on the page was saved.
-let page = null;
-let shownHash = "";
-let leaving = false;
-let arrivals = 0; // Goes up each time the router opens a page.
-
-// For a page that has to load first. Returns a function that says whether the player
-// has gone somewhere else since: the page, or its error message, is then dropped.
-function arriving() {
-  const mine = arrivals;
-  return () => mine !== arrivals;
-}
-
 // Screenshots or a video for the home page, e.g.
 //   { src: "/static/media/editor.png", alt: "The editor with Meren's chart", caption: "Build the chart" }
 //   { video: "/static/media/demo.mp4", poster: "/static/media/demo.png", alt: "…", caption: "…" }
@@ -57,8 +44,19 @@ const SOURCE_URL = "https://github.com/pberry/character-flow";
 // The chart created in this tab, whose links are shown once the editor opens.
 let justCreated = null;
 
-function go(hash) {
-  location.hash = hash;
+// Redraws the home page's chart list, once there has been one.
+let refreshRecent = () => {};
+
+// Makes a new chart, then opens it at its edit address plus `suffix`. If the player
+// has gone elsewhere by then it isn't opened, but it's listed on the home page.
+function openNew(create, suffix = "") {
+  return arrivals.goAfter(async () => {
+    const chart = await create();
+    rememberChart(chart);
+    refreshRecent();
+    justCreated = chart.edit_key;
+    return `#/edit/${chart.edit_key}${suffix}`;
+  });
 }
 
 function showHome() {
@@ -153,13 +151,10 @@ function showHome() {
   fileInput.addEventListener("change", () => {
     const [file] = fileInput.files;
     if (!file) return;
-    run(async () => {
+    run(() => openNew(async () => {
       const { name, data } = await readChartFile(file);
-      const chart = await api.createChart(name, data);
-      rememberChart(chart);
-      justCreated = chart.edit_key;
-      go(`#/edit/${chart.edit_key}`);
-    }).finally(() => {
+      return api.createChart(name, data);
+    })).finally(() => {
       // Choosing the same file again (after fixing it) must fire another change.
       fileInput.value = "";
     });
@@ -168,12 +163,7 @@ function showHome() {
   const form = h("form", { class: "new-chart" }, nameInput, h("button", { class: "btn primary", type: "submit" }, "Create chart"));
   form.addEventListener("submit", (e) => {
     e.preventDefault();
-    run(async () => {
-      const chart = await api.createChart(nameInput.value.trim(), newChart());
-      rememberChart(chart);
-      justCreated = chart.edit_key;
-      go(`#/edit/${chart.edit_key}/intro`);
-    });
+    run(() => openNew(() => api.createChart(nameInput.value.trim(), newChart()), "/intro"));
   });
 
   app.replaceChildren(
@@ -246,120 +236,99 @@ function showHome() {
         h("a", { href: SOURCE_URL }, "Source on GitHub"), "."),
     ),
   );
+  refreshRecent = refresh;
   refresh();
 }
 
-async function showChart(key, intro) {
-  const isLate = arriving();
-  let record;
-  try {
-    record = await api.getChart(key);
-    if (isLate()) return;
+const chartProblem = (err) => (err.status === 404
+  ? "That chart link doesn't work. The chart may have been deleted."
+  : `Couldn't open chart: ${err.message}`);
+
+// What the questionnaire and the editor share: a chart opened by its edit key.
+const editPage = (key, show) => ({
+  load: () => api.getChart(key),
+  show(record) {
+    // First, so that a chart too new to open is still listed.
     rememberChart(record);
     record.data = openChart(record.data);
-  } catch (err) {
-    if (isLate()) return;
+    return show(record);
+  },
+  failed(err) {
     if (err.status === 404) forgetChart(key);
-    alert(err.status === 404 ? "That chart link doesn't work. The chart may have been deleted." : `Couldn't open chart: ${err.message}`);
-    return go("#/");
-  }
+    alert(chartProblem(err));
+  },
+});
 
-  if (intro) {
-    renderIntro(app, record, {
-      onSave: async (character) => {
-        record.data.character = character;
-        await api.updateChart(key, { data: record.data });
-        go(`#/edit/${key}`);
-      },
-      onCancel: () => go(`#/edit/${key}`),
-    });
-    return;
-  }
-  page = showEditor(app, record);
+const introPage = (key) => editPage(key, (record) => {
+  const editor = `#/edit/${key}`;
+  renderIntro(app, record, {
+    onSave: (character) => arrivals.goAfter(async () => {
+      record.data.character = character;
+      await api.updateChart(key, { data: record.data });
+      return editor;
+    }),
+    onCancel: () => { location.hash = editor; },
+  });
+});
+
+const editorPage = (key) => editPage(key, (record) => {
+  const page = showEditor(app, record);
   if (justCreated === key) {
     justCreated = null;
     showLinksDialog(record, { fresh: true });
   }
-}
+  return page;
+});
 
-async function showViewPage(key) {
-  const isLate = arriving();
-  let record;
-  try {
-    record = await api.viewChart(key);
-    if (isLate()) return;
+// A chart to look at and copy, but not change. `copy(name, record)` makes the copy.
+const readOnlyPage = ({ load, copy, failed }) => ({
+  load,
+  show(record) {
     record.data = openChart(record.data);
-  } catch (err) {
-    if (isLate()) return;
-    alert(err.status === 404 ? "That chart link doesn't work. The chart may have been deleted." : `Couldn't open chart: ${err.message}`);
-    return go("#/");
-  }
-  page = { close: showView(app, record, {
-    onCopy: async (name) => {
-      const chart = await api.copyChart(key, name);
-      rememberChart(chart);
-      justCreated = chart.edit_key;
-      go(`#/edit/${chart.edit_key}`);
-    },
-  }) };
-}
+    return { close: showView(app, record, { onCopy: (name) => openNew(() => copy(name, record)) }) };
+  },
+  failed,
+});
+
+const viewPage = (key) => readOnlyPage({
+  load: () => api.viewChart(key),
+  copy: (name) => api.copyChart(key, name),
+  failed: (err) => alert(chartProblem(err)),
+});
 
 // Example charts ship as static JSON ({name, data}) so they work on any install,
 // with no database row behind them. A copy becomes an ordinary new chart.
-async function showExamplePage(name) {
-  const isLate = arriving();
-  let record;
-  try {
+const examplePage = (name) => readOnlyPage({
+  async load() {
     const resp = await fetch(`/static/examples/${name}.json`);
     if (!resp.ok) throw new Error(resp.status === 404 ? "There's no example by that name." : resp.statusText);
-    record = await resp.json();
-    if (isLate()) return;
-    record.data = openChart(record.data);
-  } catch (err) {
-    if (isLate()) return;
-    alert(`Couldn't open the example: ${err.message}`);
-    return go("#/");
-  }
-  page = { close: showView(app, record, {
-    onCopy: async (copyName) => {
-      const chart = await api.createChart(copyName, record.data);
-      rememberChart(chart);
-      justCreated = chart.edit_key;
-      go(`#/edit/${chart.edit_key}`);
-    },
-  }) };
+    return resp.json();
+  },
+  copy: (copyName, record) => api.createChart(copyName, record.data),
+  failed: (err) => alert(`Couldn't open the example: ${err.message}`),
+});
+
+function pageAt(hash) {
+  const [, edit, intro] = hash.match(/^#\/edit\/([\w-]+)(\/intro)?$/) || [];
+  if (edit) return intro ? introPage(edit) : editorPage(edit);
+  const [, view] = hash.match(/^#\/view\/([\w-]+)$/) || [];
+  if (view) return viewPage(view);
+  const [, example] = hash.match(/^#\/example\/([\w-]+)$/) || [];
+  if (example) return examplePage(example);
+  return { show: showHome };
 }
 
-async function route() {
-  // While the open page is still saving, later navigation waits; the address is read again after.
-  if (leaving) return;
-  if (page?.leave) {
-    leaving = true;
-    const saved = await page.leave();
-    leaving = false;
-    if (!saved) {
-      if (location.hash === shownHash) return;
-      if (!window.confirm("Your last changes aren't saved. Leave without them?")) {
-        // The address already points at the next page. Adding an entry, rather
-        // than going back, works however they tried to leave.
-        history.pushState(null, "", shownHash);
-        return;
-      }
-    }
-  }
-  page?.close();
-  page = null;
-  shownHash = location.hash;
-  arrivals++;
+const arrivals = createArrivals({
+  pageAt,
+  address: {
+    current: () => location.hash,
+    go: (hash) => { location.hash = hash; },
+    // The address already points at the next page. Adding an entry, rather
+    // than going back, works however they tried to leave.
+    restore: (hash) => history.pushState(null, "", hash),
+  },
+  confirmLeave: () => window.confirm("Your last changes aren't saved. Leave without them?"),
+});
 
-  const edit = location.hash.match(/^#\/edit\/([\w-]+)(\/intro)?$/);
-  if (edit) return showChart(edit[1], Boolean(edit[2]));
-  const view = location.hash.match(/^#\/view\/([\w-]+)$/);
-  if (view) return showViewPage(view[1]);
-  const example = location.hash.match(/^#\/example\/([\w-]+)$/);
-  if (example) return showExamplePage(example[1]);
-  showHome();
-}
-
-window.addEventListener("hashchange", route);
-route();
+window.addEventListener("hashchange", () => arrivals.arrive());
+arrivals.arrive();

@@ -5,6 +5,15 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.7] - 2026-12-31
+
+### Fixed
+- Creating, importing, or copying a chart, or saving the questionnaire, no longer pulls you off the page you went to
+  while waiting for a slow server. A chart made that way is still listed on the home page.
+
+### Changed
+- Opening and leaving pages has its own module, `arrival.js`, so one rule covers every page and action.
+
 ## [1.12.6] - 2026-12-30
 
 ### Fixed

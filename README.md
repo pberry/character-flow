@@ -469,7 +469,8 @@ The frontend is plain ES modules + SVG with no build step, in `app/static/`:
 | `js/saving.js` | Saves the open chart: autosave, one request at a time, retries, and whether anything is unsaved. Never touches the page |
 | `js/intro.js` | Character questionnaire |
 | `js/print.js` | Builds the printed pages |
-| `js/main.js` | Home page and hash routing between home, questionnaire, editor, and view page |
+| `js/arrival.js` | Opens and leaves pages: asks the open page first, and drops a page or an action's next step that comes back after the player has gone elsewhere. Never touches the page |
+| `js/main.js` | Home page, and what each address (home, questionnaire, editor, view page, example) loads and shows |
 | `js/recent.js` | Pure list of this browser's charts, kept in localStorage |
 | `js/transfer.js` | Export a chart to a JSON file, and read and check one for import, listing every problem |
 | `chart-format.md`, `schema/chart-v2.json`, `llms.txt` | The chart file format for AI assistants, served at `/chart-format.md`, `/schema/chart-v2.json` and `/llms.txt` |

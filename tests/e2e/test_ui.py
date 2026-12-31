@@ -7,6 +7,7 @@ import os
 import re
 import urllib.request
 
+import pytest
 from jsonschema import Draft202012Validator
 from playwright.sync_api import Page, expect
 
@@ -1424,6 +1425,46 @@ def test_a_page_that_loads_late_is_dropped(page: Page, live_server):
     answer(late)
     expect(page.get_by_text("View only")).to_be_visible()
     expect(page.locator(".editor")).to_have_count(0)
+
+
+@pytest.mark.parametrize("action", ["create", "import", "copy a view", "copy an example", "save answers"])
+def test_an_action_that_finishes_late_does_not_move_the_player(page: Page, live_server, action):
+    chart_id = open_chart_with_box(page, live_server)
+    view_key = page.evaluate("JSON.parse(localStorage.getItem('charflow.recent'))[0].view_key")
+    start, elsewhere = {
+        "copy a view": (f"#/view/{view_key}", "#/example/sable"),
+        "copy an example": ("#/example/sable", f"#/view/{view_key}"),
+        "save answers": (f"#/edit/{chart_id}/intro", "#/example/sable"),
+    }.get(action, ("#/", "#/example/sable"))
+    page.goto(live_server + "/" + start)
+    held = []
+    page.route("**/api/**", lambda route: route.continue_() if route.request.method == "GET" else held.append(route))
+
+    if action == "create":
+        page.get_by_label("New chart name").fill("Made late")
+        page.get_by_role("button", name="Create chart").click()
+    elif action == "import":
+        page.get_by_label("Chart file to import").set_input_files("tests/js/fixtures/chart-v2.json")
+    elif action == "save answers":
+        page.get_by_role("button", name="Save & open flowchart").click()
+    else:
+        page.once("dialog", lambda d: d.accept("Copied late"))
+        page.get_by_role("button", name="Make a copy").click()
+    while not held:
+        page.wait_for_timeout(10)
+
+    # Somewhere else, and then home, before the server answers.
+    page.evaluate("path => { location.hash = path; }", elsewhere)
+    page.wait_for_function("path => location.hash === path", arg=elsewhere)
+    page.evaluate("location.hash = '#/'")
+    charts = page.locator(".chart-list li")
+    expect(charts).to_have_count(1)
+    with page.expect_event("requestfinished"):
+        held.pop().continue_()
+    page.wait_for_timeout(200)  # Time to go somewhere it shouldn't.
+    assert page.evaluate("location.hash") == "#/"
+    # A chart made meanwhile exists, so it's listed.
+    expect(charts).to_have_count(1 if action == "save answers" else 2)
 
 
 def test_clicking_a_covered_box_saves_it_in_front(page: Page, live_server):
