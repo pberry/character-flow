@@ -330,7 +330,7 @@ export class Canvas {
     this.svg.addEventListener("pointerdown", (e) => this.pointerDown(e));
     this.svg.addEventListener("pointermove", (e) => this.pointerMove(e));
     this.svg.addEventListener("pointerup", (e) => this.pointerUp(e));
-    this.svg.addEventListener("pointercancel", () => { this.drag = null; this.render(); });
+    this.svg.addEventListener("pointercancel", () => this.pointerCancel());
     this.svg.addEventListener("wheel", (e) => this.wheel(e), { passive: false });
     wrap.addEventListener("dragover", (e) => e.preventDefault());
     wrap.addEventListener("drop", (e) => this.drop(e));
@@ -901,6 +901,20 @@ export class Canvas {
       this.view.y = d.vy + e.clientY - d.sy;
     }
     this.render();
+  }
+
+  // The browser took the pointer away in the middle of a drag, e.g. for a touch
+  // gesture. Only a resize has changed the chart by then, so its size goes back.
+  // That's reported as an edit: a save may have picked up the size in between.
+  pointerCancel() {
+    const d = this.drag;
+    this.drag = null;
+    if (d?.type === "resize" && d.moved) {
+      M.updateBox(this.chart, d.id, { w: d.w, h: d.h });
+      this.changed();
+    } else {
+      this.render();
+    }
   }
 
   pointerUp(e) {
