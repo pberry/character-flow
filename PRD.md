@@ -308,11 +308,16 @@ Tracked as GitHub issues:
 - [#7](https://github.com/pberry/character-flow/issues/7) Keep lane headers visible when panning
 - [#8](https://github.com/pberry/character-flow/issues/8) Touch support
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
+- [#43](https://github.com/pberry/character-flow/issues/43) Import: refuse or warn about values it would quietly change
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
 - [#58](https://github.com/pberry/character-flow/issues/58) Keep a copy of unsaved changes in the browser when a save fails
 - [#59](https://github.com/pberry/character-flow/issues/59) Warn when the same chart is being edited in two places
 - [#64](https://github.com/pberry/character-flow/issues/64) Questionnaire: leaving it part-way drops the answers without asking
+- [#66](https://github.com/pberry/character-flow/issues/66) Clicking a box brings it to the front, but the new order isn't saved
+- [#67](https://github.com/pberry/character-flow/issues/67) A resize the browser cancels stays on screen but isn't saved
+- [#68](https://github.com/pberry/character-flow/issues/68) A chart that loads slowly can open over the page the player went to instead
+- [#69](https://github.com/pberry/character-flow/issues/69) Refuse stored charts from a newer version, before the first version bump
 
 ## Constraints
 
