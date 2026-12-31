@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.4**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.5**.
 
 ## Problem
 
@@ -309,6 +309,8 @@ Shipped in v1.12.3: a tab running older code can't open, and so can't damage, a 
 
 Shipped in v1.12.4: a box resize the browser cancels puts the old size back.
 
+Shipped in v1.12.5: a page that loads slowly no longer opens over the one the player went to instead.
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
@@ -322,7 +324,6 @@ Tracked as GitHub issues:
 - [#59](https://github.com/pberry/character-flow/issues/59) Warn when the same chart is being edited in two places
 - [#64](https://github.com/pberry/character-flow/issues/64) Questionnaire: leaving it part-way drops the answers without asking
 - [#66](https://github.com/pberry/character-flow/issues/66) Clicking a box brings it to the front, but the new order isn't saved
-- [#68](https://github.com/pberry/character-flow/issues/68) A chart that loads slowly can open over the page the player went to instead
 
 ## Constraints
 

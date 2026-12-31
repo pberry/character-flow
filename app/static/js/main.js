@@ -18,6 +18,14 @@ const app = document.getElementById("app");
 let page = null;
 let shownHash = "";
 let leaving = false;
+let arrivals = 0; // Goes up each time the router opens a page.
+
+// For a page that has to load first. Returns a function that says whether the player
+// has gone somewhere else since: the page, or its error message, is then dropped.
+function arriving() {
+  const mine = arrivals;
+  return () => mine !== arrivals;
+}
 
 // Screenshots or a video for the home page, e.g.
 //   { src: "/static/media/editor.png", alt: "The editor with Meren's chart", caption: "Build the chart" }
@@ -242,12 +250,15 @@ function showHome() {
 }
 
 async function showChart(key, intro) {
+  const isLate = arriving();
   let record;
   try {
     record = await api.getChart(key);
+    if (isLate()) return;
     rememberChart(record);
     record.data = openChart(record.data);
   } catch (err) {
+    if (isLate()) return;
     if (err.status === 404) forgetChart(key);
     alert(err.status === 404 ? "That chart link doesn't work. The chart may have been deleted." : `Couldn't open chart: ${err.message}`);
     return go("#/");
@@ -272,11 +283,14 @@ async function showChart(key, intro) {
 }
 
 async function showViewPage(key) {
+  const isLate = arriving();
   let record;
   try {
     record = await api.viewChart(key);
+    if (isLate()) return;
     record.data = openChart(record.data);
   } catch (err) {
+    if (isLate()) return;
     alert(err.status === 404 ? "That chart link doesn't work. The chart may have been deleted." : `Couldn't open chart: ${err.message}`);
     return go("#/");
   }
@@ -293,13 +307,16 @@ async function showViewPage(key) {
 // Example charts ship as static JSON ({name, data}) so they work on any install,
 // with no database row behind them. A copy becomes an ordinary new chart.
 async function showExamplePage(name) {
+  const isLate = arriving();
   let record;
   try {
     const resp = await fetch(`/static/examples/${name}.json`);
     if (!resp.ok) throw new Error(resp.status === 404 ? "There's no example by that name." : resp.statusText);
     record = await resp.json();
+    if (isLate()) return;
     record.data = openChart(record.data);
   } catch (err) {
+    if (isLate()) return;
     alert(`Couldn't open the example: ${err.message}`);
     return go("#/");
   }
@@ -333,6 +350,7 @@ async function route() {
   page?.close();
   page = null;
   shownHash = location.hash;
+  arrivals++;
 
   const edit = location.hash.match(/^#\/edit\/([\w-]+)(\/intro)?$/);
   if (edit) return showChart(edit[1], Boolean(edit[2]));
