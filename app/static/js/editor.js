@@ -6,6 +6,7 @@ import { Canvas } from "./canvas.js";
 import { h, s } from "./dom.js";
 import { COLORS, GRID } from "./model.js";
 import { ORIENTATIONS } from "./layout.js";
+import { createOpenField } from "./open-field.js";
 import { showLinksDialog } from "./links.js";
 import { renderPalette } from "./palette.js";
 import { buildPrintSheet } from "./print.js";
@@ -85,18 +86,14 @@ function badgeControls(canvas, box) {
 }
 
 // A box's tick circles: type a number or use the arrows. 0 or empty removes them.
-function countInput(canvas, count) {
+// The field shows the count that was stored, e.g. 50 becomes 20.
+function countInput(canvas, fields, box) {
+  const read = () => (box.count ? String(box.count) : "");
   const input = h("input", {
-    class: "count-input", type: "number", min: 0, max: MAX_COUNT, step: 1, value: count || "", placeholder: "0",
+    class: "count-input", type: "number", min: 0, max: MAX_COUNT, step: 1, value: read(), placeholder: "0",
     "aria-label": "Tick circles", title: `Circles to mark uses in pencil (up to ${MAX_COUNT})`,
   });
-  // Commit on change (Enter, blur, or the arrows). The toolbar stays put, so
-  // show the stored count (e.g. 50 becomes 20) in this same field.
-  input.addEventListener("change", () => {
-    const n = canvas.setCount(input.value);
-    input.value = n ? String(n) : "";
-  });
-  input.addEventListener("keydown", (e) => { if (e.key === "Enter") input.blur(); });
+  fields.attach(input, { read, write: (value) => canvas.setBoxCount(box.id, value) });
   return [h("span", { class: "label" }, "Tick circles"), input];
 }
 
@@ -123,6 +120,24 @@ export function showEditor(container, chartRecord) {
     },
   });
 
+  // Text and number fields, in the toolbar and on the canvas.
+  const fields = createOpenField({ onTyping: (typing) => saver.setTyping(typing) });
+
+  // A toolbar field for the name of a lane, section, or group.
+  function nameField(label, target, key, { placeholder = "", allowEmpty = false } = {}) {
+    const input = h("input", { class: "lane-name-input", value: target[key], placeholder, "aria-label": label });
+    fields.attach(input, {
+      read: () => target[key],
+      write: (value) => {
+        const name = value.trim();
+        if (name === target[key] || !(name || allowEmpty)) return;
+        target[key] = name;
+        canvas.changed({ keepToolbar: true });
+      },
+    });
+    return input;
+  }
+
   async function rename() {
     const name = window.prompt("Rename chart:", chartRecord.name);
     if (!name || !name.trim() || name.trim() === chartRecord.name) return;
@@ -135,7 +150,10 @@ export function showEditor(container, chartRecord) {
     }
   }
 
-  function renderToolbar(selection) {
+  function renderToolbar() {
+    // Rebuilding takes away an open field, so what's typed in it goes in first.
+    fields.finish();
+    const { selection } = canvas;
     const items = [];
     if (selection?.type === "box") {
       const box = canvas.selectedBox();
@@ -156,7 +174,7 @@ export function showEditor(container, chartRecord) {
         h("span", { class: "sep" }),
         box ? badgeControls(canvas, box) : null,
         h("span", { class: "sep" }),
-        box ? countInput(canvas, box.count || 0) : null,
+        box ? countInput(canvas, fields, box) : null,
         h("span", { class: "sep" }),
         h("button", { class: "btn", onclick: () => canvas.startEdit(selection.id) }, "Edit text"),
         h("button", { class: "btn danger", onclick: () => canvas.deleteSelection() }, "Delete box"),
@@ -169,9 +187,12 @@ export function showEditor(container, chartRecord) {
       const owner = canvas.ownerSelection(selection.owner);
       const ownerName = owner?.type || "box";
       const text = h("input", { class: "lane-name-input", value: badge.text, "aria-label": "Badge text" });
-      // Commit on Enter/blur; empty text removes the badge.
-      text.addEventListener("change", () => canvas.setBadgeText(text.value));
-      text.addEventListener("keydown", (e) => { if (e.key === "Enter") text.blur(); });
+      const ownerId = selection.owner;
+      // Empty text removes the badge.
+      fields.attach(text, {
+        read: () => (canvas.owner(ownerId)?.badges?.includes(badge) ? badge.text : null),
+        write: (value) => canvas.setBadgeText(ownerId, badge, value),
+      });
       items.push(
         h("span", { class: "label" }, `${type.name} badge`),
         text,
@@ -193,15 +214,9 @@ export function showEditor(container, chartRecord) {
     } else if (selection?.type === "lane") {
       const lane = canvas.selectedLane();
       const i = chart.lanes.indexOf(lane);
-      const name = h("input", { class: "lane-name-input", value: lane.name, "aria-label": "Lane name" });
-      // Commit on Enter/blur: re-rendering the toolbar on every keystroke would steal focus.
-      name.addEventListener("change", () => {
-        if (name.value.trim()) { lane.name = name.value.trim(); canvas.changed(); }
-      });
-      name.addEventListener("keydown", (e) => { if (e.key === "Enter") name.blur(); });
       items.push(
         h("span", { class: "label" }, "Lane"),
-        name,
+        nameField("Lane name", lane, "name"),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Color"),
         swatches(lane.color, (c) => canvas.setColor(c)),
@@ -223,12 +238,9 @@ export function showEditor(container, chartRecord) {
       );
     } else if (selection?.type === "group") {
       const group = getGroup(chart, selection.id);
-      const label = h("input", { class: "lane-name-input", value: group.label, placeholder: "No label", "aria-label": "Group label" });
-      label.addEventListener("change", () => { group.label = label.value.trim(); canvas.changed(); });
-      label.addEventListener("keydown", (e) => { if (e.key === "Enter") label.blur(); });
       items.push(
         h("span", { class: "label" }, "Group"),
-        label,
+        nameField("Group label", group, "label", { placeholder: "No label", allowEmpty: true }),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Style"),
         GROUP_STYLES.map((st) =>
@@ -254,9 +266,9 @@ export function showEditor(container, chartRecord) {
         swatches(item.color || "#ffffff", (c) => canvas.setColor(c)),
         h("span", { class: "sep" }),
         h("span", { class: "label" }, "Tick circles"),
-        h("button", { class: "btn icon", "aria-label": "Fewer tick circles", title: "Fewer tick circles", disabled: item.count <= 0, onclick: () => canvas.setCount(item.count - 1) }, "−"),
+        h("button", { class: "btn icon", "aria-label": "Fewer tick circles", title: "Fewer tick circles", disabled: item.count <= 0, onclick: () => canvas.setItemCount(item.count - 1) }, "−"),
         h("span", { class: "count", "aria-label": "Tick circles" }, String(item.count)),
-        h("button", { class: "btn icon", "aria-label": "More tick circles", title: "More tick circles", disabled: item.count >= MAX_COUNT, onclick: () => canvas.setCount(item.count + 1) }, "+"),
+        h("button", { class: "btn icon", "aria-label": "More tick circles", title: "More tick circles", disabled: item.count >= MAX_COUNT, onclick: () => canvas.setItemCount(item.count + 1) }, "+"),
         h("span", { class: "sep" }),
         badgeControls(canvas, item),
         h("span", { class: "sep" }),
@@ -268,14 +280,9 @@ export function showEditor(container, chartRecord) {
     } else if (selection?.type === "section") {
       const section = getSection(chart, selection.id);
       const i = chart.sidebar.sections.indexOf(section);
-      const name = h("input", { class: "lane-name-input", value: section.name, "aria-label": "Section name" });
-      name.addEventListener("change", () => {
-        if (name.value.trim()) { section.name = name.value.trim(); canvas.changed(); }
-      });
-      name.addEventListener("keydown", (e) => { if (e.key === "Enter") name.blur(); });
       items.push(
         h("span", { class: "label" }, "Section"),
-        name,
+        nameField("Section name", section, "name"),
         h("button", { class: "btn", onclick: () => canvas.addItem() }, "Add item"),
         h("span", { class: "sep" }),
         h("button", { class: "btn icon", title: "Move section up", "aria-label": "Move section up", disabled: i === 0, onclick: () => canvas.moveSection(-1) }, "↑"),
@@ -325,8 +332,13 @@ export function showEditor(container, chartRecord) {
   }
   showOrientation();
 
-  function print() {
+  // The paper has to match the screen, typing included.
+  function preparePrint() {
+    fields.finish();
     buildPrintSheet(document.getElementById("print-sheet"), chartRecord);
+  }
+  function print() {
+    preparePrint();
     window.print();
   }
 
@@ -357,19 +369,18 @@ export function showEditor(container, chartRecord) {
   container.replaceChildren(editorEl);
 
   const canvas = new Canvas(wrap, chart, {
-    onChange: ({ keepToolbar = false } = {}) => { saver.edited(); if (!keepToolbar) renderToolbar(canvas.selection); },
-    onSelect: (sel) => renderToolbar(sel),
-    onTyping: (typing) => saver.setTyping(typing),
+    onChange: ({ keepToolbar = false } = {}) => { saver.edited(); if (!keepToolbar) renderToolbar(); },
+    onSelect: () => renderToolbar(),
+    fields,
   });
   renderPalette(palette, chart.character, (item) => canvas.addCard(item));
-  renderToolbar(null);
+  renderToolbar();
   requestAnimationFrame(() => canvas.fitView());
 
   function onKey(e) {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === "s") {
       e.preventDefault();
-      // Leaving a text field keeps what was typed in it.
-      if (e.target.matches?.("input, textarea")) e.target.blur();
+      fields.finish();
       saver.saveNow();
       return;
     }
@@ -393,11 +404,8 @@ export function showEditor(container, chartRecord) {
       if (canvas.nudgeSelection(dx, dy)) e.preventDefault();
     }
   }
-  function onBeforePrint() {
-    buildPrintSheet(document.getElementById("print-sheet"), chartRecord);
-  }
   function onBeforeUnload(e) {
-    canvas.finishEdit(true);
+    fields.finish();
     if (saver.hasUnsaved()) {
       saver.settle();
       e.preventDefault();
@@ -405,18 +413,18 @@ export function showEditor(container, chartRecord) {
   }
   const onOnline = () => saver.retryNow();
   document.addEventListener("keydown", onKey);
-  window.addEventListener("beforeprint", onBeforePrint);
+  window.addEventListener("beforeprint", preparePrint);
   window.addEventListener("beforeunload", onBeforeUnload);
   window.addEventListener("online", onOnline);
 
   return {
     leave() {
-      canvas.finishEdit(true);
+      fields.finish();
       return saver.settle();
     },
     close() {
       document.removeEventListener("keydown", onKey);
-      window.removeEventListener("beforeprint", onBeforePrint);
+      window.removeEventListener("beforeprint", preparePrint);
       window.removeEventListener("beforeunload", onBeforeUnload);
       window.removeEventListener("online", onOnline);
       saver.close();

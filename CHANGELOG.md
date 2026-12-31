@@ -5,6 +5,21 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.12.2] - 2026-12-30
+
+### Fixed
+- **Text being typed in a toolbar field is no longer lost.** Reloading or going back while typing a lane, section, or
+  group name, badge text, or a tick count used to drop it without a word, with the status showing "Saved". It's now
+  handled like text typed in a box: the status says "Unsaved changes", leaving saves it, and reloading warns.
+- Clicking a color or button straight after typing in a toolbar field now works the first time, and Tab moves on to the
+  next control.
+- Printing with Ctrl/Cmd+P includes text still being typed.
+- A blank lane or section name puts the old name back in the field, instead of leaving the field empty.
+- Clearing a badge's text and then clicking the next badge on the same box selects the badge that was clicked.
+
+### Changed
+- Escape in a toolbar field puts the old value back and leaves the field.
+
 ## [1.12.1] - 2026-12-29
 
 ### Fixed

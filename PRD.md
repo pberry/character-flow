@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.1**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.12.2**.
 
 ## Problem
 
@@ -258,6 +258,8 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-24 | Release notes are a hand-written static page covering feature releases, not generated from the changelog and not limited to semver majors | Owner's request for a public page. The changelog is written for developers and lists everything; players want the highlights. By semver only 1.0.0 is a major release, so "major" here means it gave players something new. A test checks each version and date against the changelog |
 | 2026-12-29 | Leaving the editor with changes that can't be saved asks first, rather than blocking or keeping a copy in the browser | Changes were lost without a word, the worst failure the app can have. Blocking would trap a player whose chart was deleted or is too large to ever save. A browser copy is safer still but needs rules for when it and the server disagree, so it's a separate issue ([#58](https://github.com/pberry/character-flow/issues/58)) |
 | 2026-12-29 | Failed saves retry by themselves only when the cause can clear up | Being offline or a server error passes, and players shouldn't have to notice. A deleted or too-large chart would only be refused again, so the player is told why instead |
+| 2026-12-30 | Every text and number field in the editor follows the same rules: leaving, printing, and saving finish it, Escape drops what was typed, and a blank required name goes back to the old one | Each caller decided for itself what to do with typing, so two releases in a row fixed some cases and missed others, and toolbar text could still be lost. One module (`open-field.js`) now owns the rules. The questionnaire has no autosave, so it's a separate question ([#64](https://github.com/pberry/character-flow/issues/64)) |
+| 2026-12-30 | Finishing a toolbar field doesn't rebuild the toolbar, unless the selection changes | Rebuilding replaced the button being clicked, so the click did nothing |
 
 ## Roadmap
 
@@ -298,16 +300,24 @@ Shipped in v1.12.0: failed saves try again, and leaving the editor never drops u
 
 Shipped in v1.12.1: toolbar fields and keyboard shortcuts no longer change the wrong box.
 
+Shipped in v1.12.2: text being typed in a toolbar field is never dropped silently.
+
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature
 - [#6](https://github.com/pberry/character-flow/issues/6) Route arrows around boxes
 - [#7](https://github.com/pberry/character-flow/issues/7) Keep lane headers visible when panning
 - [#8](https://github.com/pberry/character-flow/issues/8) Touch support
 - [#9](https://github.com/pberry/character-flow/issues/9) Undo and version history
+- [#43](https://github.com/pberry/character-flow/issues/43) Import: refuse or warn about values it would quietly change
 - [#46](https://github.com/pberry/character-flow/issues/46) Show the printed text size next to the Print button
 - [#47](https://github.com/pberry/character-flow/issues/47) Compact color legend in place of a color-key lane
 - [#58](https://github.com/pberry/character-flow/issues/58) Keep a copy of unsaved changes in the browser when a save fails
 - [#59](https://github.com/pberry/character-flow/issues/59) Warn when the same chart is being edited in two places
+- [#64](https://github.com/pberry/character-flow/issues/64) Questionnaire: leaving it part-way drops the answers without asking
+- [#66](https://github.com/pberry/character-flow/issues/66) Clicking a box brings it to the front, but the new order isn't saved
+- [#67](https://github.com/pberry/character-flow/issues/67) A resize the browser cancels stays on screen but isn't saved
+- [#68](https://github.com/pberry/character-flow/issues/68) A chart that loads slowly can open over the page the player went to instead
+- [#69](https://github.com/pberry/character-flow/issues/69) Refuse stored charts from a newer version, before the first version bump
 
 ## Constraints
 
