@@ -59,6 +59,8 @@ The character sheet printed with the chart:
   "notes": "Rage before moving." }
 ```
 
+`notes`, here and on entries, is one string, not a list. Use `\n` for a line break.
+
 `abilities`, `weapons`, `spells` and `features` are always lists, possibly empty, and every entry has a `name`.
 
 ### lanes (id prefix `l`)
@@ -113,7 +115,7 @@ Suggested box colors: yellow `#fde68a`, orange `#fed7aa`, red `#fecaca`, pink `#
 - `side` is one of: `top`, `right`, `bottom`, `left`. The arrow attaches to the middle of that side.
 - `label` is optional text on the arrow, such as `"yes"` or `"no"`. Use `""` for none.
 - Arrows only join boxes. An arrow can't join a box to itself, and two arrows can't join the same sides of the same
-  boxes.
+  boxes. Import leaves such arrows out.
 - Within a lane, go from `right` to `left`. To go to the lane below, go from `bottom` to `top`.
 
 ### badges

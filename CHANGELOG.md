@@ -5,6 +5,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and 
 
 ## [Unreleased]
 
+## [1.14.1] - 2026-12-31
+
+### Fixed
+- An imported chart always opens. A file with, for example, character notes written as a list used to import without a
+  word, and then the chart it made could never be opened. Charts already stuck that way open again.
+- Import no longer keeps these without saying so. It now changes them or leaves them out, and lists them:
+  - character details, notes, and arrow labels that aren't text (a list of lines becomes text), and ability scores that
+    aren't numbers
+  - boxes off the left or top of the page, or smaller than 60 × 30
+  - box and lane colors that aren't six-digit hex
+  - arrows from a box to itself, and second arrows joining the same sides of the same boxes
+- Opening a stored chart with a broken part, such as an arrow on an unknown side, fills the part in instead of failing.
+
 ## [1.14.0] - 2026-12-31
 
 ### Added

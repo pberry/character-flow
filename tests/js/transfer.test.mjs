@@ -120,7 +120,7 @@ const BREAKAGE = {
   "empty lanes": (d) => { d.lanes = []; },
   "a lane that isn't an object": (d) => { d.lanes[0] = null; },
   "a lane without a name": (d) => { delete d.lanes[0].name; },
-  "a lane without a color": (d) => { d.lanes[0].color = 3; },
+  "a lane without a color": (d) => { delete d.lanes[0].color; },
   "two lanes with one id": (d) => { d.lanes[1].id = d.lanes[0].id; },
   "no boxes list": (d) => { d.boxes = "lots"; },
   "a box that isn't an object": (d) => { d.boxes[0] = null; },
@@ -202,7 +202,7 @@ test("a missing list isn't reported again through everything that refers to it",
 
 test("a long list of problems is cut short", () => {
   const err = problemsWith(damaged((d) => {
-    d.boxes = Array.from({ length: MAX_PROBLEMS + 5 }, (_, i) => ({ id: `b${i + 1}`, lane: "l1", x: 20, y: 10, w: 160, h: 70, text: "", color: 3 }));
+    d.boxes = Array.from({ length: MAX_PROBLEMS + 5 }, (_, i) => ({ id: `b${i + 1}`, lane: "l1", x: 20, y: 10, w: 160, h: 70, text: "" }));
   }));
   assert.equal(err.message, `This chart file is damaged (${MAX_PROBLEMS + 5} problems).`);
   assert.equal(err.problems.length, MAX_PROBLEMS + 1);
@@ -222,7 +222,7 @@ test("a file without the format marker says what's missing", () => {
 });
 
 test("the report for an AI assistant lists the problems and points at the guide", () => {
-  const err = problemsWith(damaged((d) => { delete d.boxes[0].x; d.lanes[0].color = 3; }));
+  const err = problemsWith(damaged((d) => { delete d.boxes[0].x; delete d.lanes[0].color; }));
   const report = problemReport(err, "https://flow.example.org");
   assert.match(report, /^Character Flow couldn't import this chart file\. This chart file is damaged \(2 problems\)\./);
   assert.match(report, /\n- lane 1 \(l1\) is incomplete\n- box 1 \(b1\) has no position\n/);

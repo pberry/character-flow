@@ -3,7 +3,9 @@
 //   a problem  can't be fixed without guessing, e.g. a box with no position
 //   a repair   was fixed, by filling in, changing, or leaving out as little as possible
 // Importing refuses a file with problems and tells the player about repairs. A chart
-// that's already stored is opened as well as it can be, without a word.
+// that's already stored is opened as well as it can be, without a word: what a problem
+// leaves missing is filled in, and left out only when there's nothing sensible to fill
+// in, since the next save makes that permanent.
 //
 // Leaving out something optional isn't worth mentioning, and neither are fields this
 // code doesn't know: they're kept, on every part of the chart, since a later release
@@ -13,8 +15,10 @@ import { badgeType } from "./badges.js";
 import { isColor } from "./colors.js";
 import { SIDES } from "./geometry.js";
 import { GROUP_STYLES } from "./groups.js";
-import { ORIENTATIONS } from "./layout.js";
-import { CHART_VERSION, defaultCharacter, defaultLanes, newChart, nextId, pullOntoPage, tickMinHeight } from "./model.js";
+import { BOX_MIN_X, BOX_MIN_Y, ORIENTATIONS } from "./layout.js";
+import {
+  CHART_VERSION, MIN_H, MIN_W, NEW_LANE, defaultCharacter, defaultLanes, newChart, nextId, pullOntoPage, shapeSize, tickMinHeight,
+} from "./model.js";
 import { isShape } from "./shapes.js";
 import { clampCount } from "./ticks.js";
 
@@ -26,6 +30,15 @@ export const quote = (v) => {
   const text = JSON.stringify(v) ?? String(v);
   return text.length > 40 ? `${text.slice(0, 39)}…` : text;
 };
+
+// The text in a value that should have been text, or null when words would be lost.
+function asText(v, separator = ", ") {
+  if (isText(v)) return v;
+  if (Number.isFinite(v)) return String(v);
+  if (Array.isArray(v) && v.length && v.every((part) => isText(part) || Number.isFinite(part))) return v.join(separator);
+  return null;
+}
+const isScore = (v) => Number.isFinite(v) || (isText(v) && v.trim() !== "" && Number.isFinite(Number(v)));
 
 const CHARACTER_LISTS = [["abilities", "ability"], ["weapons", "weapon"], ["spells", "spell"], ["features", "feature"]];
 
@@ -67,13 +80,21 @@ class Reader {
     return this.each(list, label, read, (name) => this.repaired(`${name} was unreadable, so it was left out`));
   }
 
-  // Returns the ids of things that others refer to, which therefore can't be changed.
-  fixedIds(items, label) {
+  // Others refer to these, so a repeated id is a problem. The first thing with it keeps
+  // it. (A missing one has been reported with the thing itself.)
+  fixedIds(items, label, prefix) {
     const seen = new Set();
     const repeated = new Set();
-    for (const { id } of items) (seen.has(id) ? repeated : seen).add(id);
+    for (const item of items) {
+      if (isId(item.id) && !seen.has(item.id)) {
+        seen.add(item.id);
+        continue;
+      }
+      if (isId(item.id)) repeated.add(item.id);
+      item.id = nextId(prefix, items);
+      seen.add(item.id);
+    }
     for (const id of repeated) this.need(false, `its ${label} id ${quote(id)} is used more than once`);
-    return seen;
   }
 
   // Nothing refers to these, so a missing or repeated id is replaced with a new one.
@@ -91,15 +112,31 @@ class Reader {
     }
   }
 
+  // Optional text on a thing. `phrase` is what to call it when it isn't text.
+  text(item, key, name, phrase, separator) {
+    const old = item[key];
+    if (isText(old)) return;
+    const text = asText(old, separator);
+    if (old != null) this.repaired(`${name} had ${phrase}, ${quote(old)}, so it ${text === null ? "has none" : `now has ${quote(text)}`}`);
+    item[key] = text ?? ""; // Not left out, or a default would take its place.
+  }
+
   // ---- parts of a chart ----------------------------------------------------
 
   character(data) {
     const character = { ...defaultCharacter(), ...(isObject(data) ? data : {}) };
     const readable = this.need(isObject(data), "its character is missing");
+    this.text(character, "name", "the character", "a name that isn't text");
+    this.text(character, "class", "the character", "a class that isn't text");
+    if (!Number.isInteger(character.level)) this.text(character, "level", "the character", "a level that isn't a whole number or text");
+    this.text(character, "notes", "the character", "notes that aren't text", "\n");
     for (const [key, label] of CHARACTER_LISTS) {
       if (readable) {
         const items = this.list(data[key], label, (item, name) => {
           this.need(isText(item.name), `${name} has no name`);
+          item.name = asText(item.name) ?? "";
+          if (key === "abilities") this.score(item, name);
+          else this.text(item, "notes", name, "notes that aren't text", "\n");
           return item;
         });
         if (items) character[key] = items;
@@ -107,6 +144,12 @@ class Reader {
       if (!Array.isArray(character[key])) character[key] = [];
     }
     return character;
+  }
+
+  score(ability, name) {
+    if (isScore(ability.score)) return;
+    if (ability.score != null) this.repaired(`${name} had a score that isn't a number, ${quote(ability.score)}, so it's now 10`);
+    ability.score = 10;
   }
 
   // Valid badges with trimmed text. `item` is a box, lane, or tracker item.
@@ -121,6 +164,13 @@ class Reader {
       return [];
     });
     return item;
+  }
+
+  // The color of something that has to have one.
+  ownColor(item, name, usual, now) {
+    if (isColor(item.color)) return;
+    if (item.color != null) this.repaired(`${name} had a color that isn't valid, ${quote(item.color)}, so it has ${now}`);
+    item.color = usual;
   }
 
   // An optional color.
@@ -140,32 +190,37 @@ class Reader {
 
   lanes(data) {
     const lanes = this.list(data, "lane", (lane, name) => {
-      this.need(isText(lane.id) && isText(lane.name) && isText(lane.color), `${name} is incomplete`);
+      this.need(isId(lane.id) && isText(lane.name) && lane.color != null, `${name} is incomplete`);
+      lane.name = asText(lane.name) ?? "";
+      this.ownColor(lane, name, NEW_LANE.color, "the usual one");
       return this.badges(lane, name);
     });
     if (!lanes) return null;
     this.need(data.length > 0, "it has no lanes");
-    this.fixedIds(lanes, "lane");
+    this.fixedIds(lanes, "lane", "l");
     return lanes;
   }
 
   // `readable` is false when the lanes had to be made up.
   boxes(data, lanes, readable) {
-    const laneIds = new Set(lanes.map((l) => l.id));
+    const laneColors = new Map(lanes.map((l) => [l.id, l.color]));
     const boxes = this.list(data, "box", (box, name) => {
-      this.need(isText(box.id), `${name} has no id`);
-      if (!laneIds.has(box.lane)) {
+      this.need(isId(box.id), `${name} has no id`);
+      if (!laneColors.has(box.lane)) {
         if (readable) this.need(false, `${name} is in lane ${quote(box.lane)}, which doesn't exist`);
         box.lane = lanes[0].id;
       }
       this.need(Number.isFinite(box.x) && Number.isFinite(box.y), `${name} has no position`);
       this.need(box.w > 0 && box.h > 0 && Number.isFinite(box.w) && Number.isFinite(box.h), `${name} has no size`);
-      this.need(isText(box.text) && isText(box.color), `${name} is incomplete`);
+      this.need(isText(box.text) && box.color != null, `${name} is incomplete`);
+      box.text = asText(box.text, "\n") ?? "";
+      this.ownColor(box, name, laneColors.get(box.lane), "its lane's");
 
       if (!isShape(box.shape)) {
         if (box.shape != null) this.repaired(`${name} had an unknown shape, ${quote(box.shape)}, so it's now a rectangle`);
         box.shape = "rect";
       }
+      this.place(box, name);
       this.badges(box, name);
       box.count = this.count(box, name);
       if (!box.count) delete box.count;
@@ -175,15 +230,34 @@ class Reader {
       }
       return box;
     });
-    if (boxes) this.fixedIds(boxes, "box");
+    if (boxes) this.fixedIds(boxes, "box", "b");
     return boxes;
+  }
+
+  // Where a box is and how big. The page's right edge comes later, in fitPage.
+  place(box, name) {
+    if (!Number.isFinite(box.x)) box.x = BOX_MIN_X;
+    if (!Number.isFinite(box.y)) box.y = BOX_MIN_Y;
+    const usual = shapeSize(box.shape);
+    for (const side of ["w", "h"]) if (!(Number.isFinite(box[side]) && box[side] > 0)) box[side] = usual[side];
+    if (box.x < BOX_MIN_X || box.y < BOX_MIN_Y) {
+      box.x = Math.max(box.x, BOX_MIN_X);
+      box.y = Math.max(box.y, BOX_MIN_Y);
+      this.repaired(`${name} was off the page, so it's been moved in`);
+    }
+    if (box.w < MIN_W || box.h < MIN_H) {
+      box.w = Math.max(box.w, MIN_W);
+      box.h = Math.max(box.h, MIN_H);
+      this.repaired(`${name} was too small, so it's now bigger`);
+    }
   }
 
   // `boxIds` is null when the boxes couldn't be read.
   edges(data, boxIds) {
+    const taken = new Set();
     const edges = this.list(data, "arrow", (edge, name) => {
       let joined = true;
-      for (const [key, word] of [["from", "start"], ["to", "end"]]) {
+      for (const [key, word, usual] of [["from", "start", "right"], ["to", "end", "left"]]) {
         const end = edge[key];
         if (!this.need(isObject(end), `${name} has no ${word} (${key})`)) {
           joined = false;
@@ -192,11 +266,23 @@ class Reader {
         if (!boxIds) joined = false;
         else if (!this.need(boxIds.has(end.box), `${name}'s ${word} is box ${quote(end.box)}, which doesn't exist`)) joined = false;
         this.need(SIDES.includes(end.side), `${name}'s ${word} side ${quote(end.side)} isn't one of ${SIDES.join(", ")}`);
+        if (!SIDES.includes(end.side)) edge[key] = { ...end, side: usual };
       }
-      return joined && edge;
+      this.text(edge, "label", name, "a label that isn't text");
+      return joined && this.allowed(edge, name, taken) && edge;
     }) || [];
     this.freeIds(edges, "arrow", "e");
     return edges;
+  }
+
+  // Whether the editor would allow this arrow, given the places already `taken`.
+  allowed({ from, to, label }, name, taken) {
+    const called = label ? `${name}, labeled ${quote(label)},` : name;
+    const place = JSON.stringify([from.box, from.side, to.box, to.side]);
+    if (from.box === to.box) this.repaired(`${called} joined a box to itself, so it was left out`);
+    else if (taken.has(place)) this.repaired(`${called} joined the same sides of the same boxes as another, so it was left out`);
+    else return Boolean(taken.add(place));
+    return false;
   }
 
   sidebar(data) {
@@ -250,9 +336,10 @@ class Reader {
   chart(data) {
     const chart = { ...newChart(), ...data };
     this.need(data.version === CHART_VERSION, `it has an unknown chart version (${quote(data.version)}; it should be ${CHART_VERSION})`);
+    chart.version = CHART_VERSION;
     chart.character = this.character(data.character);
     const lanes = this.lanes(data.lanes);
-    chart.lanes = lanes?.length ? lanes : defaultLanes();
+    chart.lanes = lanes?.length ? lanes : defaultLanes().map((lane) => this.badges(lane));
     const boxes = this.boxes(data.boxes, chart.lanes, Boolean(lanes));
     chart.boxes = boxes || [];
     const boxIds = new Set(chart.boxes.map((b) => b.id));
@@ -282,8 +369,9 @@ class Reader {
 export const isNewerVersion = (version) => version > CHART_VERSION;
 
 // { chart, problems, repairs }: a chart that's safe to use whatever `data` is, and
-// what was wrong with the data, in words for the player. With problems, the chart
-// may be missing things that were in the data.
+// what was wrong with the data, in words for the player. The chart fits the schema,
+// apart from the style of its ids. With problems, it may be missing things that were
+// in the data. `data` itself isn't changed.
 export function readChart(data) {
   const reader = new Reader();
   const chart = reader.chart(isObject(data) ? data : {});

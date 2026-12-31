@@ -1,7 +1,7 @@
 # Character Flow — Product Requirements
 
 > **Living document.** Update this file whenever a goal, decision, or requirement changes, in the same change
-> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.14.0**.
+> that implements it. Record *why* a decision was made, not just what. Last updated for **v1.14.1**.
 
 ## Problem
 
@@ -108,7 +108,7 @@ build a character-specific combat flowchart and print it to keep at the table.
 - Import never changes or drops anything without saying so. Files are checked in the browser before anything is
   created. A file with something that can't be fixed without guessing, such as a box with no position, is refused, and
   the player is told what's wrong. Values the app can't use are changed as little as possible, and the player gets a
-  list of the changes. The server's usual limits (body size, chart count, hourly limit) still apply.
+  list of the changes. A chart that imports always opens. The server's usual limits (body size, chart count, hourly limit) still apply.
 - **Every exported file must keep importing, forever.** The chart's `version` is the file's version. Optional new
   fields need no bump; a breaking change bumps `CHART_VERSION` and adds an upgrade from the old version, for files
   and for charts already stored. A frozen version 2 fixture test fails if that's skipped.
@@ -271,6 +271,8 @@ build a character-specific combat flowchart and print it to keep at the table.
 | 2026-12-31 | Dragging never changes the chart; only the drop does | Resizing changed it on every move, so cancelling needed its own undo (1.12.4), the page edge had to be held by hand, and an autosave could store a half-finished size. As a preview (`drag.js`), all three go away |
 | 2026-12-31 | Import changes values it can't use and lists the changes, rather than refusing the file ([#43](https://github.com/pberry/character-flow/issues/43)) | Owner's call. A wrong shape shouldn't cost a player the whole import, but they have to find out. Narrows "a file imports completely or not at all": what can't be fixed without guessing is still refused. Missing and repeated ids that nothing refers to are replaced, so nothing is dropped over an id. A test puts junk in every field of the fixture and fails if a change goes unreported |
 | 2026-12-31 | Undo keeps whole copies of the chart in the open page: the last 100 edits, gone when the chart is closed ([#9](https://github.com/pberry/character-flow/issues/9)) | Charts are small, and the editing session already copies the chart around each edit, so no command needs its own way back. Going back past a reload is what saved versions would be for. Quick nudges are undone together, since holding an arrow key would otherwise fill the list |
+| 2026-12-31 | A chart that's been read can always be used: import repairs and lists wrongly typed text, off-page or tiny boxes, colors that aren't hex, and arrows the editor wouldn't allow. Text is converted when no words would be lost | Import accepted a list as notes, a likely chatbot mistake, and the chart it made could never be opened. Blanking the text would throw away the player's words. The junk test now also uses every resulting chart and checks it against the schema |
+| 2026-12-31 | Opening a stored chart fills in what import would refuse, and leaves something out only when there's nothing sensible to fill in | The next save makes whatever was opened permanent. Refusing isn't an option: the player has no file to fix |
 
 ## Roadmap
 
@@ -330,6 +332,8 @@ Shipped in v1.12.9: a drag changes the chart only when it's dropped.
 Shipped in v1.13.0: import says what it had to change ([#43](https://github.com/pberry/character-flow/issues/43)).
 
 Shipped in v1.14.0: undo and redo ([#9](https://github.com/pberry/character-flow/issues/9)).
+
+Shipped in v1.14.1: a chart that imports always opens.
 
 Tracked as GitHub issues:
 - [#5](https://github.com/pberry/character-flow/issues/5) Questionnaire: choose a lane per weapon, spell, or feature

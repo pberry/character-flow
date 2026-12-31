@@ -25,7 +25,7 @@ const DEFAULT_LANES = [
   { name: "Reactions", color: "#fde68a" },
   { name: "Other Actions", color: "#99f6e4" },
 ];
-const NEW_LANE = { name: "New lane", color: "#e5e7eb" };
+export const NEW_LANE = { name: "New lane", color: "#e5e7eb" };
 
 export function defaultLanes() {
   return DEFAULT_LANES.map((lane, i) => ({ id: `l${i + 1}`, ...lane }));

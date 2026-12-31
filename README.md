@@ -43,8 +43,8 @@ A file is checked before anything is created. If it's cut off, isn't a chart fil
 with no position, an arrow to a box that isn't there), the import stops and says what's wrong, rather than
 restoring part of a chart.
 
-Smaller faults don't stop an import. A value the app can't use, such as an unknown shape, a badge of an unknown type, or
-more than 20 tick circles, is changed or left out, and the new chart opens with a list of what was changed.
+Smaller faults don't stop an import. A value the app can't use, such as an unknown shape, notes that aren't text, a box off
+the page, or an arrow from a box to itself, is changed or left out, and the new chart opens with a list of what was changed.
 
 ### Editing a chart with an AI chatbot
 
@@ -67,7 +67,8 @@ button too.
 
 The schema and guide repeat the app's lists of shapes, sides, badge types and limits. `tests/js/schema.test.mjs`
 fails when those drift apart, and `tests/test_chart_format.py` checks that the fixture and example charts match the
-schema. Update all three files when the format changes.
+schema. Update all three files when the format changes. `tests/js/format.test.mjs` puts junk in every field of the
+fixture and checks that the resulting chart still fits the schema and can be laid out and printed.
 
 Files carry the chart format's version in `data.version`. See `app/static/js/format.js`, `app/static/js/transfer.js` and the PRD before making
 a breaking change to the format: old files must keep importing, and `tests/js/fixtures/chart-v2.json` is there to

@@ -978,7 +978,7 @@ def test_import_lists_every_problem_to_hand_back_to_an_ai(page: Page, live_serve
     file = json.loads(open(export_file(page).path(), "rb").read())
     file["data"]["boxes"][0]["lane"] = "l9"
     del file["data"]["boxes"][0]["x"]
-    file["data"]["lanes"][1]["color"] = 3
+    del file["data"]["lanes"][1]["color"]
 
     import_file(page, live_server, "edited.json", json.dumps(file).encode())
     expect(page.locator("p.error")).to_have_text("This chart file is damaged (3 problems).")
@@ -1071,6 +1071,27 @@ def test_import_says_what_it_had_to_change(page: Page, live_server):
     page.get_by_role("button", name="Links").click()
     expect(dialog).to_contain_text("Links to this chart")
     expect(dialog.locator(".repairs")).to_have_count(0)
+
+
+def test_a_chart_with_notes_as_a_list_opens(page: Page, live_server):
+    """Import used to accept this file, then the chart it made could never be opened."""
+    with open("tests/js/fixtures/chart-v2.json", "rb") as f:
+        file = json.load(f)
+    file["data"]["character"]["notes"] = ["Rage first", "Save Ki"]
+    import_file(page, live_server, "edited.json", json.dumps(file).encode())
+    expect(page.locator("dialog .repairs li")).to_have_count(1)
+    page.locator("dialog").get_by_role("button", name="Done").click()
+    expect(page.locator("[data-box]")).to_have_count(2)
+
+    # Charts stored that way before the fix open too.
+    request = urllib.request.Request(
+        live_server + "/api/charts", method="POST", headers={"Content-Type": "application/json"},
+        data=json.dumps({"name": "Stuck", "data": file["data"]}).encode())
+    with urllib.request.urlopen(request) as response:
+        key = json.load(response)["edit_key"]
+    page.goto(f"{live_server}/#/edit/{key}")
+    expect(page.locator(".toolbar, header").first).to_be_visible()
+    expect(page.locator("[data-box]")).to_have_count(2)
 
 
 def test_no_html_injection_sinks():

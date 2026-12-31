@@ -2,8 +2,9 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import { isNewerVersion, openChart, readChart } from "../../app/static/js/format.js";
-import { BOX_MAX_RIGHT } from "../../app/static/js/layout.js";
-import { CHART_VERSION, defaultLanes, newChart } from "../../app/static/js/model.js";
+import { edgePoints } from "../../app/static/js/geometry.js";
+import { BOX_MAX_RIGHT, layoutChart, printPages } from "../../app/static/js/layout.js";
+import { CHART_VERSION, defaultLanes, newChart, paletteGroups } from "../../app/static/js/model.js";
 import { MAX_COUNT, layoutTicks } from "../../app/static/js/ticks.js";
 
 const readData = (path) => JSON.parse(readFileSync(new URL(path, import.meta.url), "utf8")).data;
@@ -185,6 +186,20 @@ const REPAIRS = [
   ["a group listing a missing box", (d) => { d.groups[0].boxes.push("b9"); }, 'group 1 (g1) listed box "b9", which doesn\'t exist, so that was left out'],
   ["a group with no boxes", (d) => { d.groups.push({ id: "g7", boxes: ["b9"] }); }, "group 2 (g7) had no boxes that exist, so it was left out"],
   ["a group's style", (d) => { d.groups[0].style = "zigzag"; }, 'group 1 (g1) had an unknown style, "zigzag", so it\'s now a bracket'],
+  ["notes that are a list", (d) => { d.character.notes = ["Rage first", "Save Ki"]; }, 'the character had notes that aren\'t text, ["Rage first","Save Ki"], so it now has "Rage first\\nSave Ki"'],
+  ["notes that can't be text", (d) => { d.character.notes = { a: 1 }; }, 'the character had notes that aren\'t text, {"a":1}, so it has none'],
+  ["a character's name", (d) => { d.character.name = 5; }, 'the character had a name that isn\'t text, 5, so it now has "5"'],
+  ["a character's class", (d) => { d.character.class = ["Monk", "Rogue"]; }, 'the character had a class that isn\'t text, ["Monk","Rogue"], so it now has "Monk, Rogue"'],
+  ["a character's level", (d) => { d.character.level = {}; }, "the character had a level that isn't a whole number or text, {}, so it has none"],
+  ["a weapon's notes", (d) => { d.character.weapons[0].notes = 12; }, 'weapon 1 had notes that aren\'t text, 12, so it now has "12"'],
+  ["an ability score", (d) => { d.character.abilities[0].score = "high"; }, 'ability 1 had a score that isn\'t a number, "high", so it\'s now 10'],
+  ["a box off the left and top", (d) => { Object.assign(d.boxes[0], { x: -500, y: -300 }); }, "box 1 (b1) was off the page, so it's been moved in"],
+  ["a box that's too small", (d) => { Object.assign(d.boxes[1], { w: 5, h: 5 }); }, "box 2 (b2) was too small, so it's now bigger"],
+  ["a box's color", (d) => { d.boxes[0].color = "yellow"; }, 'box 1 (b1) had a color that isn\'t valid, "yellow", so it has its lane\'s'],
+  ["a lane's color", (d) => { d.lanes[0].color = "green"; }, 'lane 1 (l1) had a color that isn\'t valid, "green", so it has the usual one'],
+  ["an arrow's label", (d) => { d.edges[0].label = {}; }, "arrow 1 (e1) had a label that isn't text, {}, so it has none"],
+  ["an arrow from a box to itself", (d) => { d.edges.push({ id: "e2", from: { box: "b1", side: "top" }, to: { box: "b1", side: "left" } }); }, "arrow 2 (e2) joined a box to itself, so it was left out"],
+  ["a second arrow in the same place", (d) => { d.edges.push({ ...d.edges[0], id: "e2", label: "no" }); }, 'arrow 2 (e2), labeled "no", joined the same sides of the same boxes as another, so it was left out'],
   ["an orientation", (d) => { d.orientation = "sideways"; }, 'its orientation was "sideways", so it\'s now landscape'],
 ];
 
@@ -238,6 +253,71 @@ test("nothing in a chart is changed without saying so", () => {
       assert.deepEqual(lost(data, chart), [], `${key} = ${JSON.stringify(junk)}`);
     }
   }
+});
+
+// What a value breaks in the schema, for the keywords it uses. Ids are only checked
+// to be text: import takes any that are unique, but the schema asks for the app's style.
+const schema = JSON.parse(readFileSync(new URL("../../app/static/schema/chart-v2.json", import.meta.url), "utf8"));
+const isType = (v, type) => ({
+  null: v === null, array: Array.isArray(v), object: v !== null && typeof v === "object" && !Array.isArray(v),
+  integer: Number.isInteger(v), number: Number.isFinite(v), string: typeof v === "string",
+})[type];
+const KEYWORDS = {
+  $ref: (v, ref, path) => broken(v, schema.$defs[ref.replace("#/$defs/", "")], path),
+  type: (v, types, path) => ([types].flat().some((type) => isType(v, type)) ? [] : [`${path} isn't ${types}`]),
+  const: (v, value, path) => (v === value ? [] : [`${path} isn't ${value}`]),
+  enum: (v, values, path) => (values.includes(v) ? [] : [`${path} isn't listed`]),
+  pattern: (v, pattern, path) => (typeof v !== "string" || path.endsWith(".id") || new RegExp(pattern).test(v) ? [] : [`${path} has the wrong form`]),
+  minimum: (v, min, path) => (v < min ? [`${path} is under ${min}`] : []),
+  maximum: (v, max, path) => (v > max ? [`${path} is over ${max}`] : []),
+  minItems: (v, min, path) => (v?.length < min ? [`${path} is too short`] : []),
+  uniqueItems: (v, _, path) => (Array.isArray(v) && new Set(v).size < v.length ? [`${path} has repeats`] : []),
+  required: (v, keys, path) => keys.filter((key) => v?.[key] === undefined).map((key) => `${path}.${key} is missing`),
+  properties: (v, props, path) => Object.keys(props).filter((key) => v?.[key] !== undefined).flatMap((key) => broken(v[key], props[key], `${path}.${key}`)),
+  items: (v, rule, path) => (Array.isArray(v) ? v.flatMap((item, i) => broken(item, rule, `${path}[${i}]`)) : []),
+  oneOf: (v, rules, path) => (rules.some((rule) => !broken(v, rule, path).length) ? [] : [`${path} fits nothing allowed`]),
+  description: () => [],
+};
+const broken = (v, rules, path) => Object.entries(rules).flatMap(([keyword, rule]) => KEYWORDS[keyword](v, rule, path));
+
+// Throws unless the app can lay out, route, and print the chart, and fill its palette.
+function use(chart) {
+  const layout = layoutChart(chart);
+  assert.ok(printPages(layout).length);
+  for (const edge of chart.edges) assert.ok(edgePoints(layout.boxes, edge).length);
+  paletteGroups(chart.character);
+  for (const list of [chart.lanes, chart.boxes, chart.edges]) assert.equal(new Set(list.map((t) => t.id)).size, list.length);
+}
+
+test("whatever the data, the chart can be used and fits the schema", () => {
+  const count = [...places(fixture())].length;
+  for (const junk of [undefined, null, 7, -1, 2.5, "odd", "", true, [], {}, [null], ["a", 2], [{}], "b1", "l1"]) {
+    for (let i = 0; i < count; i++) {
+      const data = fixture();
+      const [parent, key] = [...places(data)][i];
+      parent[key] = junk;
+      const { chart } = readChart(data);
+      const what = `${key} = ${JSON.stringify(junk)}`;
+      assert.doesNotThrow(() => use(chart), what);
+      assert.deepEqual(broken(chart, schema.$defs.chart, "chart"), [], what);
+      assert.deepEqual(readChart(chart), { chart, problems: [], repairs: [] }, `${what}: reading it again changes nothing`);
+    }
+  }
+});
+
+test("opening a stored chart fills in what import would refuse, rather than leaving it out", () => {
+  const data = fixture();
+  data.edges[0].from.side = "middle";
+  data.character.weapons[0].name = 5;
+  delete data.boxes[0].x;
+  data.boxes[1].text = 7;
+  assert.equal(readChart(data).problems.length, 4);
+  const c = openChart(data);
+  assert.deepEqual(c.edges[0].from, { box: "b1", side: "right" });
+  assert.equal(c.character.weapons[0].name, "5");
+  assert.equal(c.boxes[0].x, 20);
+  assert.equal(c.boxes[1].text, "7");
+  assert.equal(data.edges[0].from.side, "middle", "the data itself isn't changed");
 });
 
 test("only a higher version is newer", () => {
